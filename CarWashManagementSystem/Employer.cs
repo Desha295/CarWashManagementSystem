@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 
 namespace CarWashManagementSystem
 {
@@ -60,7 +60,8 @@ namespace CarWashManagementSystem
                 {
                     if(MessageBox.Show("Are you sure you want to delete this record?","Delete Record",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbEmployer WHERE id LIKE'" + dgvEmployer.Rows[e.RowIndex].Cells[1].Value.ToString() + "'", dbcon.connect());
+                        cm = new SqlCommand("DELETE FROM tbEmployer WHERE id=@id", dbcon.connect());
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvEmployer.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
                         cm.ExecuteNonQuery();
                         dbcon.close();
@@ -71,6 +72,7 @@ namespace CarWashManagementSystem
                 {
                     MessageBox.Show(ex.Message, title);
                 }
+                loadEmployer();
             }
         }
         #region method
@@ -81,7 +83,8 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for employer list
                 dgvEmployer.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbEmployer WHERE CONCAT (name,address,role) LIKE '%"+txtSearch.Text+"%'",dbcon.connect());
+                cm = new SqlCommand("SELECT * FROM tbEmployer WHERE CONCAT (name,address,role) LIKE @search", dbcon.connect());
+                cm.Parameters.Add("@search", SqlDbType.NVarChar, 400).Value = "%" + txtSearch.Text.Trim() + "%";
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while(dr.Read())
@@ -102,3 +105,4 @@ namespace CarWashManagementSystem
         
     }
 }
+

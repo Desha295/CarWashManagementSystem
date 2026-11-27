@@ -190,12 +190,13 @@ namespace CarWashManagementSystem
         public void loadGrossProfit()
         {
             Report module = new Report();
-            lblRevenus.Text = module.extractData("SELECT ISNULL(SUM(price),0) AS total FROM tbCash WHERE date >'" + DateTime.Now.AddDays(-7) + "' AND status LIKE 'Sold' ").ToString("#,##0.00");
-            lblCostofGood.Text = module.extractData("SELECT ISNULL(SUM(cost),0) AS Cost FROM tbCostofGood WHERE date > '" + DateTime.Now.AddDays(-7) + "'").ToString("#,##0.00");
+            DateTime today = DateTime.Today.AddDays(1);
+            lblRevenus.Text = module.extractData("SELECT ISNULL(SUM(price),0) FROM tbCash WHERE date >= @from AND date < @to AND status=@status", today.AddDays(-8), today, true).ToString("#,##0.00");
+            lblCostofGood.Text = module.extractData("SELECT ISNULL(SUM(cost),0) FROM tbCostofGood WHERE date >= @from AND date < @to", today.AddDays(-8), today, false).ToString("#,##0.00");
             lblGrossProfit.Text = (double.Parse(lblRevenus.Text) - double.Parse(lblCostofGood.Text)).ToString("#,##0.00");
 
-            double revlast7 = module.extractData("SELECT ISNULL(SUM(price),0) AS total FROM tbCash WHERE date BETWEEN '" + DateTime.Now.AddDays(-14) + "' AND '" + DateTime.Now.AddDays(-7) + "' AND status LIKE 'Sold' ");
-            double coglast7 = module.extractData("SELECT ISNULL(SUM(cost),0) AS Cost FROM tbCostofGood WHERE date BETWEEN  '" + DateTime.Now.AddDays(-14) + "' AND '" + DateTime.Now.AddDays(-7) + "'");
+            double revlast7 = module.extractData("SELECT ISNULL(SUM(price),0) FROM tbCash WHERE date >= @from AND date < @to AND status=@status", today.AddDays(-15), today.AddDays(-8), true);
+            double coglast7 = module.extractData("SELECT ISNULL(SUM(cost),0) FROM tbCostofGood WHERE date >= @from AND date < @to", today.AddDays(-15), today.AddDays(-8), false);
             double gplast7 = revlast7 - coglast7;
 
 

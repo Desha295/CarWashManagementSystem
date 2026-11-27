@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -45,8 +45,11 @@ namespace CarWashManagementSystem
             {
                 int i = 0;
                 dgvTopSelling.Rows.Clear();
-                cm = new SqlCommand("SELECT TOP 10 se.name,count(ca.sid) AS qty, ISNULL(SUM(ca.price),0) AS total FROM tbCash AS ca JOIN tbService AS se ON ca.sid=se.id WHERE ca.date BETWEEN '"+dtFromTopSelling.Value.ToString()+ "' AND '" + dtToTopSelling.Value.ToString() + "' AND status LIKE 'Sold' " +
+                cm = new SqlCommand("SELECT TOP 10 se.name,count(ca.sid) AS qty, ISNULL(SUM(ca.price),0) AS total FROM tbCash AS ca JOIN tbService AS se ON ca.sid=se.id WHERE ca.date >= @from AND ca.date < @to AND ca.status = @status " +
                     "GROUP BY se.name ORDER BY qty DESC",dbcon.connect());
+                cm.Parameters.Add("@from", SqlDbType.DateTime).Value = dtFromTopSelling.Value.Date;
+                cm.Parameters.Add("@to", SqlDbType.DateTime).Value = dtToTopSelling.Value.Date.AddDays(1);
+                cm.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while(dr.Read())
@@ -84,8 +87,10 @@ namespace CarWashManagementSystem
                 int i = 0;
                 dgvRevenus.Rows.Clear();
                 double total = 0;
-                cm = new SqlCommand("SELECT date,ISNULL(sum(price),0) AS total FROM tbCash WHERE date BETWEEN '" + dtFromRevenud.Value.ToString() + "' " +
-                    "AND '" + dtToRevenus.Value.ToString() + "' AND status LIKE 'Sold' GROUP BY date", dbcon.connect());
+                cm = new SqlCommand("SELECT CAST(date AS date),ISNULL(sum(price),0) AS total FROM tbCash WHERE date >= @from AND date < @to AND status = @status GROUP BY CAST(date AS date)", dbcon.connect());
+                cm.Parameters.Add("@from", SqlDbType.DateTime).Value = dtFromRevenud.Value.Date;
+                cm.Parameters.Add("@to", SqlDbType.DateTime).Value = dtToRevenus.Value.Date.AddDays(1);
+                cm.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while(dr.Read())
@@ -125,7 +130,9 @@ namespace CarWashManagementSystem
                 int i = 0; // to show number for cost of good sole
                 dgvCostofGood.Rows.Clear();
                 double total = 0;
-                cm = new SqlCommand("SELECT costname,cost,date FROM tbCostofGood WHERE date BETWEEN '" + dtFromCoG.Value.ToString() + "' AND '" + dtToCoG.Value.ToString() + "'", dbcon.connect());
+                cm = new SqlCommand("SELECT costname,cost,date FROM tbCostofGood WHERE date >= @from AND date < @to", dbcon.connect());
+                cm.Parameters.Add("@from", SqlDbType.DateTime).Value = dtFromCoG.Value.Date;
+                cm.Parameters.Add("@to", SqlDbType.DateTime).Value = dtToCoG.Value.Date.AddDays(1);
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while (dr.Read())
@@ -160,8 +167,8 @@ namespace CarWashManagementSystem
         }
         public void loadGrossProfit()
         {
-            txtRevenus.Text = extractData("SELECT ISNULL(SUM(price),0) AS total FROM tbCash WHERE date BETWEEN '" + dtFromGP.Value.ToString() + "' AND '" + dtToGP.Value.ToString() + "'").ToString("#,##0.00");
-            txtCoG.Text = extractData("SELECT ISNULL(SUM(cost),0) AS Cost FROM tbCostofGood WHERE date BETWEEN '" + dtFromGP.Value.ToString() + "' AND '" + dtToGP.Value.ToString() + "'").ToString("#,##0.00");
+            txtRevenus.Text = extractData("SELECT ISNULL(SUM(price),0) FROM tbCash WHERE date >= @from AND date < @to AND status=@status", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), true).ToString("#,##0.00");
+            txtCoG.Text = extractData("SELECT ISNULL(SUM(cost),0) FROM tbCostofGood WHERE date >= @from AND date < @to", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), false).ToString("#,##0.00");
             txtGrossProfit.Text = (double.Parse(txtRevenus.Text) - double.Parse(txtCoG.Text)).ToString("#,##0.00");
             if (double.Parse(txtGrossProfit.Text) < 0)
                 txtGrossProfit.ForeColor = Color.Red;
@@ -170,14 +177,23 @@ namespace CarWashManagementSystem
         }
 
         // now to create a function to exract data from database
-        public double extractData(string sql)
+        public double extractData(string sql, DateTime from, DateTime to, bool soldOnly)
         {
-            dbcon.open();
-            cm = new SqlCommand(sql, dbcon.connect());
-            double data = double.Parse(cm.ExecuteScalar().ToString());
-            dbcon.close();
-            return data;
+            try
+            {
+                dbcon.open();
+                using (SqlCommand command = new SqlCommand(sql, dbcon.connect()))
+                {
+                    command.Parameters.Add("@from", SqlDbType.DateTime).Value = from;
+                    command.Parameters.Add("@to", SqlDbType.DateTime).Value = to;
+                    if (soldOnly) command.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
+                    return Convert.ToDouble(command.ExecuteScalar());
+                }
+            }
+            catch (Exception ex) { MessageBox.Show("Couldn't calculate the report.\n\n" + ex.Message, title); return 0; }
+            finally { dbcon.close(); }
         }
         #endregion GrossProfit
     }
 }
+

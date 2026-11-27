@@ -1,6 +1,6 @@
 using System;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -107,9 +107,10 @@ namespace CarWashManagementSystem
                 using (SqlCommand command = new SqlCommand("SELECT COUNT(*) FROM tbEmployer WHERE role = 'Manager'", db.connect()))
                     lblBootstrapInfo.Visible = Convert.ToInt32(command.ExecuteScalar()) == 0;
             }
-            catch
+            catch (Exception ex)
             {
                 lblBootstrapInfo.Visible = false;
+                MessageBox.Show("Couldn't check the account setup status. Verify the database connection.\n\n" + ex.Message, "Database error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
@@ -208,7 +209,8 @@ namespace CarWashManagementSystem
             {
                 if (transaction != null)
                 {
-                    try { transaction.Rollback(); } catch { }
+                    try { transaction.Rollback(); }
+                    catch (Exception rollbackException) { System.Diagnostics.Debug.WriteLine("Registration rollback failed: " + rollbackException); }
                 }
                 MessageBox.Show("Couldn't create the account. Check the database connection.\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -227,3 +229,4 @@ namespace CarWashManagementSystem
         }
     }
 }
+

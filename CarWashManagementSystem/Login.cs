@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -49,9 +49,10 @@ namespace CarWashManagementSystem
                 using (SqlCommand command = new SqlCommand("SELECT COUNT(*) FROM tbEmployer WHERE role = 'Manager'", dbcon.connect()))
                     btnSetupManager.Visible = Convert.ToInt32(command.ExecuteScalar()) == 0;
             }
-            catch
+            catch (Exception ex)
             {
                 btnSetupManager.Visible = false;
+                MessageBox.Show("Couldn't check the account setup status. Verify the database connection.\n\n" + ex.Message, "Database error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
@@ -204,3 +205,4 @@ namespace CarWashManagementSystem
         }
     }
 }
+

@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
+using System.Globalization;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -40,7 +41,7 @@ namespace CarWashManagementSystem
                     {
                         cm = new SqlCommand("INSERT INTO tbCostofGood(costname,cost,date)VALUES(@costname,@cost,@date)", dbcon.connect());
                         cm.Parameters.AddWithValue("@costname", txtCostName.Text);
-                        cm.Parameters.AddWithValue("@cost", txtCost.Text);
+                        SqlParameter cost = cm.Parameters.Add("@cost", SqlDbType.Decimal); cost.Precision = 18; cost.Scale = 2; cost.Value = Decimal.Parse(txtCost.Text, CultureInfo.CurrentCulture);
                         cm.Parameters.AddWithValue("@date", dtCoG.Value);
 
                         dbcon.open();// to open connection
@@ -70,9 +71,9 @@ namespace CarWashManagementSystem
                     if (MessageBox.Show("Are you sure you want to edit this cost of good sold?", "Cost of Good Sold Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
                         cm = new SqlCommand("UPDATE tbCostofGood SET costname=@costname, cost=@cost, date=@date WHERE id=@id", dbcon.connect());
-                        cm.Parameters.AddWithValue("@id", lblCid.Text);
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblCid.Text);
                         cm.Parameters.AddWithValue("@costname", txtCostName.Text);
-                        cm.Parameters.AddWithValue("@cost", txtCost.Text);
+                        SqlParameter cost = cm.Parameters.Add("@cost", SqlDbType.Decimal); cost.Precision = 18; cost.Scale = 2; cost.Value = Decimal.Parse(txtCost.Text, CultureInfo.CurrentCulture);
                         cm.Parameters.AddWithValue("@date", dtCoG.Value);
 
                         dbcon.open();// to open connection
@@ -136,3 +137,4 @@ namespace CarWashManagementSystem
         
     }
 }
+

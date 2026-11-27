@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -140,7 +140,7 @@ namespace CarWashManagementSystem
                 dbcon.open();
                 using (cm = new SqlCommand("SELECT MAX(TRY_CONVERT(int, RIGHT(transno, 4))) FROM tbCash WHERE transno LIKE @prefix", dbcon.connect()))
                 {
-                    cm.Parameters.AddWithValue("@prefix", sdate + "%");
+                    cm.Parameters.Add("@prefix", SqlDbType.NVarChar, 16).Value = sdate + "%";
                     object result = cm.ExecuteScalar();
                     count = result == DBNull.Value ? 1000 : Convert.ToInt32(result);
                     lblTransno.Text = sdate + (count + 1).ToString("D4");
@@ -167,7 +167,9 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to cancle this service?", "Cancel Services", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbCash WHERE id LIKE'" + dgvCash.Rows[e.RowIndex].Cells[1].Value.ToString() + "'", dbcon.connect());
+                        cm = new SqlCommand("DELETE FROM tbCash WHERE id=@id AND status=@status", dbcon.connect());
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCash.Rows[e.RowIndex].Cells[1].Value);
+                        cm.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Pending";
                         dbcon.open();
                         cm.ExecuteNonQuery();
                         dbcon.close();
@@ -243,3 +245,4 @@ namespace CarWashManagementSystem
     }
 
 }
+

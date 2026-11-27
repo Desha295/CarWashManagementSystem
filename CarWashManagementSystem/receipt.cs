@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -34,17 +34,21 @@ namespace CarWashManagementSystem
         // load conpany and address
         public void loadCompany()
         {
-            cm = new SqlCommand("SELECT * FROM tbCompany", dbcon.connect());
-            dbcon.open();
-            dr = cm.ExecuteReader();
-            dr.Read();
-            if(dr.HasRows)
+            try
             {
-                company = dr["name"].ToString();
-                address = dr["address"].ToString();
+                dbcon.open();
+                using (SqlCommand command = new SqlCommand("SELECT TOP 1 name,address FROM tbCompany ORDER BY id", dbcon.connect()))
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        company = Convert.ToString(reader["name"]);
+                        address = Convert.ToString(reader["address"]);
+                    }
+                }
             }
-            dr.Close();
-            dbcon.close();
+            catch (Exception ex) { MessageBox.Show("Couldn't load company details for the receipt.\n\n" + ex.Message, title); }
+            finally { dbcon.close(); }
         }
         //with two argurement 
         public void loadReceipt(string pcash,string pchange)
@@ -56,12 +60,19 @@ namespace CarWashManagementSystem
                 this.reportViewer1.LocalReport.DataSources.Clear();
 
                 DataSet1 ds = new DataSet1();
-                SqlDataAdapter da = new SqlDataAdapter();
                 //service name and price form tbservice and tbcash 
                 dbcon.open();
-                da.SelectCommand = new SqlCommand("SELECT s.name, c.price FROM tbCash AS c INNER JOIN tbService AS s ON c.sid=s.id WHERE c.transno LIKE '"+ cash.lblTransno.Text+"'",dbcon.connect());
-                da.Fill(ds.Tables["dtReceipt"]);
-                dbcon.close();
+                try
+                {
+                    using (SqlCommand command = new SqlCommand("SELECT s.name, c.price FROM tbCash AS c INNER JOIN tbService AS s ON c.sid=s.id WHERE c.transno = @transno AND c.status=@status", dbcon.connect()))
+                    using (SqlDataAdapter da = new SqlDataAdapter(command))
+                    {
+                        command.Parameters.Add("@transno", SqlDbType.NVarChar, 30).Value = cash.lblTransno.Text;
+                        command.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
+                        da.Fill(ds.Tables["dtReceipt"]);
+                    }
+                }
+                finally { dbcon.close(); }
 
                 ReportParameter pCompany = new ReportParameter("pCompany",company);
                 ReportParameter pAddress = new ReportParameter("pAddress",address);
@@ -97,3 +108,4 @@ namespace CarWashManagementSystem
         }
     }
 }
+

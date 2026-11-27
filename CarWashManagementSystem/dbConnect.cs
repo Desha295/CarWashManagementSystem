@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
+using System;
+using Microsoft.Data.SqlClient;
 using System.Configuration;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace CarWashManagementSystem
 {
@@ -30,14 +25,6 @@ namespace CarWashManagementSystem
                 cn.Close();
         }
 
-        public void executeQuery(string sql)
-        {
-            using (SqlCommand cm = new SqlCommand(sql, connect()))
-            {
-                open();
-                try { cm.ExecuteNonQuery(); }
-                finally { close(); }
-            }
-        }
     }
 }
+

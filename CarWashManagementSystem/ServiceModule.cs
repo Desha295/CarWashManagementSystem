@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
+using System.Globalization;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -55,7 +56,7 @@ namespace CarWashManagementSystem
                 {
                     cm = new SqlCommand("INSERT INTO tbService(name,price)VALUES(@name,@price)", dbcon.connect());
                     cm.Parameters.AddWithValue("@name", txtName.Text);
-                    cm.Parameters.AddWithValue("@price", txtPrice.Text);
+                    SqlParameter price = cm.Parameters.Add("@price", SqlDbType.Decimal); price.Precision = 18; price.Scale = 2; price.Value = Decimal.Parse(txtPrice.Text, CultureInfo.CurrentCulture);
 
                     dbcon.open();// to open connection
                     cm.ExecuteNonQuery();
@@ -83,9 +84,9 @@ namespace CarWashManagementSystem
                 if (MessageBox.Show("Are you sure you want to edit this service?", "Service Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 {
                     cm = new SqlCommand("UPDATE tbService SET name=@name, price=@price WHERE id=@id", dbcon.connect());
-                    cm.Parameters.AddWithValue("@id", lblSid.Text);
+                    cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblSid.Text);
                     cm.Parameters.AddWithValue("@name", txtName.Text);
-                    cm.Parameters.AddWithValue("@price", txtPrice.Text);
+                    SqlParameter price = cm.Parameters.Add("@price", SqlDbType.Decimal); price.Precision = 18; price.Scale = 2; price.Value = Decimal.Parse(txtPrice.Text, CultureInfo.CurrentCulture);
 
                     dbcon.open();// to open connection
                     cm.ExecuteNonQuery();
@@ -118,3 +119,4 @@ namespace CarWashManagementSystem
         #endregion method
     }
 }
+

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -41,7 +41,7 @@ namespace CarWashManagementSystem
                  {
                     cm = new SqlCommand("INSERT INTO tbVehicleType(name,class)VALUES(@name,@class)", dbcon.connect());
                     cm.Parameters.AddWithValue("@name", txtName.Text);
-                    cm.Parameters.AddWithValue("@class", cbClass.Text);
+                    cm.Parameters.Add("@class", SqlDbType.Int).Value = Convert.ToInt32(cbClass.Text);
                        
                     dbcon.open();// to open connection
                     cm.ExecuteNonQuery();
@@ -69,9 +69,9 @@ namespace CarWashManagementSystem
                 if (MessageBox.Show("Are you sure you want to edit this vehicle type?", "Vehicle Type Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 {
                     cm = new SqlCommand("UPDATE tbVehicleType SET name=@name, class=@class WHERE id=@id", dbcon.connect());
-                    cm.Parameters.AddWithValue("@id", lblVid.Text);
+                    cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblVid.Text);
                     cm.Parameters.AddWithValue("@name", txtName.Text);
-                    cm.Parameters.AddWithValue("@class", cbClass.Text);
+                    cm.Parameters.Add("@class", SqlDbType.Int).Value = Convert.ToInt32(cbClass.Text);
 
                     dbcon.open();// to open connection
                     cm.ExecuteNonQuery();
@@ -104,3 +104,4 @@ namespace CarWashManagementSystem
         #endregion method
     }
 }
+

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -58,7 +58,8 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbCustomer WHERE id LIKE'" + dgvCustomer.Rows[e.RowIndex].Cells[1].Value.ToString() + "'", dbcon.connect());
+                        cm = new SqlCommand("DELETE FROM tbCustomer WHERE id=@id", dbcon.connect());
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCustomer.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
                         cm.ExecuteNonQuery();
                         dbcon.close();
@@ -85,9 +86,10 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for customer list
                 dgvCustomer.Rows.Clear();
-                cm = new SqlCommand("SELECT C.id,C.name, phone, carno, carmodel, V.name, address, points, email FROM tbCustomer AS C INNER JOIN tbVehicleType AS V ON C.vid=V.id WHERE CONCAT (C.name,carno,carmodel,address,email) LIKE '%" + txtSearch.Text + "%'", dbcon.connect());
+                cm = new SqlCommand("SELECT C.id,C.name, phone, carno, carmodel, V.name, address, points, email FROM tbCustomer AS C INNER JOIN tbVehicleType AS V ON C.vid=V.id WHERE CONCAT (C.name,carno,carmodel,address,email) LIKE @search", dbcon.connect());
+                cm.Parameters.Add("@search", SqlDbType.NVarChar, 500).Value = "%" + txtSearch.Text.Trim() + "%";
                 dbcon.open();
-                dr = cm.ExecuteReader();
+                using (dr = cm.ExecuteReader())
                 while (dr.Read())
                 {
                     i++;
@@ -100,12 +102,14 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
 
         public int vehicleIdbyName(string str)
         {
             int i = 0;
-            cm = new SqlCommand("SELECT id FROM tbVehicleType WHERE name LIKE '" + str + "' ", dbcon.connect());
+            cm = new SqlCommand("SELECT id FROM tbVehicleType WHERE name=@name", dbcon.connect());
+            cm.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = str;
             dbcon.open();
             dr = cm.ExecuteReader();           
             dr.Read();
@@ -119,3 +123,4 @@ namespace CarWashManagementSystem
         #endregion method
     }
 }
+

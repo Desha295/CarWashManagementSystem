@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
+using System.Globalization;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -49,7 +50,7 @@ namespace CarWashManagementSystem
                         cm.Parameters.AddWithValue("@dob", dtDob.Value);
                         cm.Parameters.AddWithValue("@gender", rdMale.Checked ? "Male" : "Female");//like if condition
                         cm.Parameters.AddWithValue("@role", cbRole.Text);
-                        cm.Parameters.AddWithValue("@salary", txtSalary.Text);
+                        SqlParameter salary = cm.Parameters.Add("@salary", SqlDbType.Decimal); salary.Precision = 18; salary.Scale = 2; salary.Value = Decimal.Parse(txtSalary.Text, CultureInfo.CurrentCulture);
                         cm.Parameters.AddWithValue("@password", txtPassword.Text);
 
                         dbcon.open();// to open connection
@@ -81,14 +82,14 @@ namespace CarWashManagementSystem
                     if (MessageBox.Show("Are you sure you want to edit this record?", "Employer Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
                         cm = new SqlCommand("UPDATE tbEmployer SET name=@name, phone=@phone, address=@address, dob=@dob, gender=@gender, role=@role, salary=@salary, password=@password WHERE id=@id", dbcon.connect());
-                        cm.Parameters.AddWithValue("@id", lblEid.Text);
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblEid.Text);
                         cm.Parameters.AddWithValue("@name", txtName.Text);
                         cm.Parameters.AddWithValue("@phone", txtPhone.Text);
                         cm.Parameters.AddWithValue("@address", txtAddress.Text);
                         cm.Parameters.AddWithValue("@dob", dtDob.Value);
                         cm.Parameters.AddWithValue("@gender", rdMale.Checked ? "Male" : "Female");//like if condition
                         cm.Parameters.AddWithValue("@role", cbRole.Text);
-                        cm.Parameters.AddWithValue("@salary", txtSalary.Text);
+                        SqlParameter salary = cm.Parameters.Add("@salary", SqlDbType.Decimal); salary.Precision = 18; salary.Scale = 2; salary.Value = Decimal.Parse(txtSalary.Text, CultureInfo.CurrentCulture);
                         cm.Parameters.AddWithValue("@password", txtPassword.Text);
 
                         dbcon.open();// to open connection
@@ -190,7 +191,7 @@ namespace CarWashManagementSystem
                     command.Parameters.AddWithValue("@name", txtName.Text.Trim());
                     command.Parameters.AddWithValue("@password", txtPassword.Text);
                     if (!String.IsNullOrWhiteSpace(excludedEmployerId))
-                        command.Parameters.AddWithValue("@id", excludedEmployerId);
+                    command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(excludedEmployerId);
 
                     bool duplicate = Convert.ToInt32(command.ExecuteScalar()) > 0;
                     if (duplicate)
@@ -221,3 +222,4 @@ namespace CarWashManagementSystem
        
     }
 }
+

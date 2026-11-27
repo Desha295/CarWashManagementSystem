@@ -1,6 +1,6 @@
 using System;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Net.Mail;
@@ -344,7 +344,8 @@ namespace CarWashManagementSystem
             {
                 if (transaction != null)
                 {
-                    try { transaction.Rollback(); } catch { }
+                    try { transaction.Rollback(); }
+                    catch (Exception rollbackException) { System.Diagnostics.Debug.WriteLine("Check-in rollback failed: " + rollbackException); }
                 }
                 MessageBox.Show("Couldn't save your details. Please ask staff for help.\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -375,3 +376,4 @@ namespace CarWashManagementSystem
         }
     }
 }
+

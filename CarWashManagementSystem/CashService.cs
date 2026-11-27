@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -86,7 +86,8 @@ namespace CarWashManagementSystem
             {
                 if (transaction != null)
                 {
-                    try { transaction.Rollback(); } catch { }
+                    try { transaction.Rollback(); }
+                    catch (Exception rollbackException) { System.Diagnostics.Debug.WriteLine("Service transaction rollback failed: " + rollbackException); }
                 }
                 MessageBox.Show("The selected services couldn't be added. Check the customer, vehicle type, and service price.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
@@ -164,3 +165,4 @@ namespace CarWashManagementSystem
         #endregion method
     }
 }
+

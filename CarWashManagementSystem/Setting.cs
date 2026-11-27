@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -63,7 +63,8 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbVehicleType WHERE id LIKE'" + dgvVehicleType.Rows[e.RowIndex].Cells[1].Value.ToString() + "'", dbcon.connect());
+                        cm = new SqlCommand("DELETE FROM tbVehicleType WHERE id=@id", dbcon.connect());
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvVehicleType.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
                         cm.ExecuteNonQuery();
                         dbcon.close();
@@ -83,7 +84,8 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for vehicle list
                 dgvVehicleType.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbVehicleType WHERE CONCAT (name,class) LIKE '%" + txtSearchVT.Text + "%'", dbcon.connect());
+                cm = new SqlCommand("SELECT * FROM tbVehicleType WHERE CONCAT (name,class) LIKE @search", dbcon.connect());
+                cm.Parameters.Add("@search", SqlDbType.NVarChar, 200).Value = "%" + txtSearchVT.Text.Trim() + "%";
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while (dr.Read())
@@ -139,7 +141,8 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbCostofGood WHERE id LIKE'" + dgvCostofGoodSold.Rows[e.RowIndex].Cells[1].Value.ToString() + "'", dbcon.connect());
+                        cm = new SqlCommand("DELETE FROM tbCostofGood WHERE id=@id", dbcon.connect());
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCostofGoodSold.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
                         cm.ExecuteNonQuery();
                         dbcon.close();
@@ -167,7 +170,8 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for cost of good sole
                 dgvCostofGoodSold.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbCostofGood WHERE CONCAT (costname,date) LIKE '%" + txtSearchCoG.Text + "%'", dbcon.connect());
+                cm = new SqlCommand("SELECT * FROM tbCostofGood WHERE costname LIKE @search", dbcon.connect());
+                cm.Parameters.Add("@search", SqlDbType.NVarChar, 200).Value = "%" + txtSearchCoG.Text.Trim() + "%";
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while (dr.Read())
@@ -225,11 +229,22 @@ namespace CarWashManagementSystem
                 {// now we create a function for execute querry only one line 
                     if(hasdetail)
                     {
-                        dbcon.executeQuery("UPDATE tbCompany SET name='" + txtComName.Text + "', address='" + txtComAddress.Text + "'");
+                        using (SqlCommand save = new SqlCommand("UPDATE tbCompany SET name=@name, address=@address", dbcon.connect()))
+                        {
+                            save.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = txtComName.Text.Trim();
+                            save.Parameters.Add("@address", SqlDbType.NVarChar, 250).Value = txtComAddress.Text.Trim();
+                            dbcon.open(); save.ExecuteNonQuery(); dbcon.close();
+                        }
                     }
                     else
                     {
-                        dbcon.executeQuery("INSERT INTO tbCompany (name,address)VALUES('" + txtComName.Text + "','" + txtComAddress.Text + "')");
+                        using (SqlCommand save = new SqlCommand("INSERT INTO tbCompany (name,address) VALUES (@name,@address)", dbcon.connect()))
+                        {
+                            save.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = txtComName.Text.Trim();
+                            save.Parameters.Add("@address", SqlDbType.NVarChar, 250).Value = txtComAddress.Text.Trim();
+                            dbcon.open(); save.ExecuteNonQuery(); dbcon.close();
+                            hasdetail = true;
+                        }
                     }
                     MessageBox.Show("Company detail has been successfully saved!", "Save Record", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -249,3 +264,4 @@ namespace CarWashManagementSystem
         #endregion Company Detail
     }
 }
+

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Net.Mail;
@@ -18,6 +18,7 @@ namespace CarWashManagementSystem
         dbConnect dbcon = new dbConnect();
         string title = "Car Wash Management System";
         bool check = false;
+        private readonly BindingSource vehicleTypesSource = new BindingSource();
         public int vid=0;
         Customer customer;
         public CustomerModule(Customer cust)
@@ -43,13 +44,13 @@ namespace CarWashManagementSystem
                     if (MessageBox.Show("Are you sure you want to register this Customer?", "Customer Registration", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
                         cm = new SqlCommand("INSERT INTO tbCustomer(vid,name,phone,carno,carmodel,address,points,email)VALUES(@vid,@name,@phone,@carno,@carmodel,@address,@points,@email)", dbcon.connect());
-                        cm.Parameters.AddWithValue("@vid", cbCarType.SelectedValue);// to save id number of vehicle type
+                        cm.Parameters.Add("@vid", SqlDbType.Int).Value = Convert.ToInt32(cbCarType.SelectedValue);
                         cm.Parameters.AddWithValue("@name", txtName.Text);
                         cm.Parameters.AddWithValue("@phone", txtPhone.Text);
                         cm.Parameters.AddWithValue("@carno", txtCarNo.Text);
                         cm.Parameters.AddWithValue("@carmodel", txtCarModel.Text);
                         cm.Parameters.AddWithValue("@address", txtAddress.Text);
-                        cm.Parameters.AddWithValue("@points", udPoints.Text);                        
+                        cm.Parameters.Add("@points", SqlDbType.Int).Value = Convert.ToInt32(udPoints.Value);
                         cm.Parameters.Add("@email", SqlDbType.NVarChar, 254).Value = String.IsNullOrWhiteSpace(txtEmail.Text) ? (object)DBNull.Value : txtEmail.Text.Trim();
 
                         dbcon.open();// to open connection
@@ -80,14 +81,14 @@ namespace CarWashManagementSystem
                     if (MessageBox.Show("Are you sure you want to edit this Customer?", "Customer Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
                         cm = new SqlCommand("UPDATE tbCustomer SET vid=@vid, name=@name, phone=@phone, carno=@carno, carmodel=@carmodel, address=@address, points=@points, email=@email WHERE id=@id", dbcon.connect());
-                        cm.Parameters.AddWithValue("@id", lblCid.Text);
-                        cm.Parameters.AddWithValue("@vid", cbCarType.SelectedValue);// to save id number of vehicle type
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblCid.Text);
+                        cm.Parameters.Add("@vid", SqlDbType.Int).Value = Convert.ToInt32(cbCarType.SelectedValue);
                         cm.Parameters.AddWithValue("@name", txtName.Text);
                         cm.Parameters.AddWithValue("@phone", txtPhone.Text);
                         cm.Parameters.AddWithValue("@carno", txtCarNo.Text);
                         cm.Parameters.AddWithValue("@carmodel", txtCarModel.Text);
                         cm.Parameters.AddWithValue("@address", txtAddress.Text);
-                        cm.Parameters.AddWithValue("@points", udPoints.Text);
+                        cm.Parameters.Add("@points", SqlDbType.Int).Value = Convert.ToInt32(udPoints.Value);
                         cm.Parameters.Add("@email", SqlDbType.NVarChar, 254).Value = String.IsNullOrWhiteSpace(txtEmail.Text) ? (object)DBNull.Value : txtEmail.Text.Trim();
 
                         dbcon.open();// to open connection
@@ -113,7 +114,8 @@ namespace CarWashManagementSystem
         private void CustomerModule_Load(object sender, EventArgs e)
         {
             // to add vehicle list in the combobox
-            cbCarType.DataSource = vehicleType();
+            vehicleTypesSource.DataSource = vehicleType();
+            cbCarType.DataSource = vehicleTypesSource;
             cbCarType.DisplayMember = "name";
             cbCarType.ValueMember = "id";
             if (vid > 0)
@@ -124,13 +126,17 @@ namespace CarWashManagementSystem
         // to create a function vehicle type for return data table of vehicle type
         public DataTable vehicleType()
         {
-            cm = new SqlCommand("SELECT * FROM tbVehicleType",dbcon.connect());
-            SqlDataAdapter adapter = new SqlDataAdapter();
             DataTable dataTable = new DataTable();
-
-            adapter.SelectCommand = cm;
-            adapter.Fill(dataTable);
-
+            try
+            {
+                using (SqlCommand command = new SqlCommand("SELECT id,name,class FROM tbVehicleType ORDER BY name", dbcon.connect()))
+                using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                    adapter.Fill(dataTable);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Couldn't load vehicle types.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
             return dataTable;
         }
 
@@ -191,3 +197,4 @@ namespace CarWashManagementSystem
 
     }
 }
+

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -57,7 +57,8 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbService WHERE id LIKE'" + dgvService.Rows[e.RowIndex].Cells[1].Value.ToString() + "'", dbcon.connect());
+                        cm = new SqlCommand("DELETE FROM tbService WHERE id=@id", dbcon.connect());
+                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvService.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
                         cm.ExecuteNonQuery();
                         dbcon.close();
@@ -78,7 +79,8 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for service list
                 dgvService.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbService WHERE name LIKE '%" + txtSearch.Text + "%'", dbcon.connect());
+                cm = new SqlCommand("SELECT * FROM tbService WHERE name LIKE @search", dbcon.connect());
+                cm.Parameters.Add("@search", SqlDbType.NVarChar, 200).Value = "%" + txtSearch.Text.Trim() + "%";
                 dbcon.open();
                 dr = cm.ExecuteReader();
                 while (dr.Read())
@@ -99,3 +101,4 @@ namespace CarWashManagementSystem
         
     }
 }
+

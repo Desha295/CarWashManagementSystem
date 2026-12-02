@@ -12,6 +12,8 @@ A Windows Forms car wash management application for **.NET Framework 4.8**. It u
 
 > Installing `Microsoft.Data.SqlClient` restores the client library only; it does not install the LocalDB database engine.
 
+The project restores its dependencies from `PackageReference` entries in the project file. ReportViewer 15.0.0 assemblies come from `Microsoft.ReportingServices.ReportViewerControl.Winforms` **150.1484.0**; `Microsoft.SqlServer.Types` **14.0.314.76** is also referenced for ReportViewer's SQL types dependency. These packages target .NET Framework 4.0 or higher and are compatible with this .NET Framework 4.8 project.
+
 ## Clone, build, and run
 
 1. Clone or download this repository.
@@ -48,7 +50,7 @@ The application database name is `CarWashManagementSystemDb`. It is intentionall
 ## Troubleshooting
 
 - **LocalDB connection or database creation fails:** install SQL Server Express LocalDB, then check that the current Windows account can start the `MSSQLLocalDB` instance. LocalDB starts on demand for the current user. See Microsoft's [LocalDB overview and troubleshooting guide](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb).
-- **NuGet restore fails:** confirm internet access and restore the packages from Visual Studio's NuGet prompt or Package Manager. `Microsoft.Data.SqlClient` 6.1.8 is a project `PackageReference`; the ReportViewer and SQL Server Types dependencies remain in `packages.config`.
+- **NuGet restore fails:** confirm internet access and restore the project `PackageReference` dependencies from Visual Studio's NuGet prompt or Package Manager. This includes `Microsoft.Data.SqlClient` 6.1.8, ReportViewer 150.1484.0, and SQL Server Types 14.0.314.76; the project does not rely on manually installed DLLs or `packages.config`.
 - **A demo login fails:** confirm the app is connecting to `CarWashManagementSystemDb` and that `DatabaseSeed.sql` has run. The seed intentionally does not reset an existing account's password. On a fresh database, all four documented logins are inserted automatically.
 - **SQL setup reports a missing table or relationship:** run `DatabaseSetup.sql` before `DatabaseSeed.sql`; do not run the seed against a database with a different schema.
 

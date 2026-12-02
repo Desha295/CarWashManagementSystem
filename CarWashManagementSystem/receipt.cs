@@ -54,7 +54,7 @@ namespace CarWashManagementSystem
             ReportDataSource rptDataSource;
             try
             {
-                this.reportViewer1.LocalReport.ReportPath = Application.StartupPath + @"\Reports\rptReceipt.rdlc";
+                this.reportViewer1.LocalReport.ReportEmbeddedResource = "CarWashManagementSystem.rptReceipt.rdlc";
                 this.reportViewer1.LocalReport.DataSources.Clear();
 
                 DataSet1 ds = new DataSet1();

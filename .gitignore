@@ -15,13 +15,11 @@ TestResults/
 # NuGet packages restored from packages.config
 packages/
 
-# Local databases, backups, and logs (keep the project database files)
+# Local databases, backups, and logs
 *.mdf
 *.ldf
 *.bak
 *.log
-!CarWashManagementSystem/DBCarWash.mdf
-!CarWashManagementSystem/DBCarWash_log.ldf
 
 # Local secrets and signing credentials
 .env

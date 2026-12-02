@@ -1,7 +1,7 @@
-IF DB_ID(N'DBCarWash') IS NULL
-    CREATE DATABASE DBCarWash;
+IF DB_ID(N'CarWashManagementSystemDb') IS NULL
+    CREATE DATABASE [CarWashManagementSystemDb];
 GO
-USE DBCarWash;
+USE [CarWashManagementSystemDb];
 GO
 
 -- Additive bootstrap only. Existing tables and rows are never dropped or replaced.

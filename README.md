@@ -1,23 +1,58 @@
 # Car Wash Management System
 
-Windows Forms desktop application targeting **.NET Framework 4.8**. It uses SQL Server LocalDB and the existing `DBCarWash.mdf` through the `CarWashDb` connection entry in `CarWashManagementSystem/App.config`.
+A Windows Forms car wash management application for **.NET Framework 4.8**. It uses `Microsoft.Data.SqlClient` and SQL Server Express LocalDB. No developer MDF/LDF file is needed: on first launch, the app creates a per-user LocalDB database, prepares the schema, and inserts demo records.
 
-## Setup and run
+## Requirements
 
-1. Install .NET Framework 4.8 and SQL Server Express LocalDB.
-2. Open `CarWashManagementSystem.sln` in Visual Studio 2022 or later. Restore the legacy packages in `CarWashManagementSystem/packages.config` and the `Microsoft.Data.SqlClient` `PackageReference` in the project file, then build the solution.
-3. The repository's MDF is the current application database. Back it up before manual maintenance. At startup, the application performs additive schema preparation only: it adds the optional customer email and wash workflow columns if missing, and adds an identity primary key to `tbCompany` if that legacy table has no key. It does not delete rows or drop tables.
-4. To create a fresh SQL Server database, run `CarWashManagementSystem/DatabaseSetup.sql`. It creates the application's tables, keys, relationships, checks, and optional neutral catalog examples. Existing tables are left in place; it does not drop or replace data. The supplied MDF already contains the legacy schema, so keep using it unless you intentionally configure a separate database for a fresh setup.
-5. Build and run the solution. The checked-in LocalDB connection string and service credentials remain placeholders/local settings; do not commit live credentials or API tokens.
+- Windows 10 or 11.
+- Visual Studio 2022 with the **.NET desktop development** workload.
+- .NET Framework 4.8 Developer Pack/Targeting Pack.
+- SQL Server Express LocalDB. Install it through Visual Studio Installer (Data storage and processing workload or the SQL Server Express LocalDB individual component), or through SQL Server Express setup. Microsoft installation guide: [SQL Server Express LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb).
+- Internet access for the first NuGet package restore.
 
-## Database schema notes
+> Installing `Microsoft.Data.SqlClient` restores the client library only; it does not install the LocalDB database engine.
 
-The checked-in MDF uses legacy SQL types and sizes: most names and status columns are `VARCHAR(50)`, `tbCustomer.address` and `tbEmployer.address` are `TEXT`, vehicle class is stored as `VARCHAR(50)`, and date-only columns use `DATE`. The code and setup script match these definitions. The database originally had no key on `tbCompany`; startup adds an identity `id` column and primary key without replacing the existing company row, allowing updates by key.
+## Clone, build, and run
 
-## SQL client
+1. Clone or download this repository.
+2. Open `CarWashManagementSystem.sln` in Visual Studio.
+3. Allow NuGet restore to complete, then build the solution. The project targets .NET Framework 4.8 and supports both Debug and Release.
+4. Start the application. On first launch it connects to `(LocalDB)\MSSQLLocalDB`, creates `CarWashManagementSystemDb` if needed, applies the embedded `DatabaseSetup.sql` and `DatabaseSeed.sql` scripts, then opens the login screen.
+5. Sign in using one of the demo accounts below.
 
-All database code uses `Microsoft.Data.SqlClient` 6.1.8. Microsoft supports the driver on .NET Framework 4.6.2 and later, so it is compatible with this project's .NET Framework 4.8 target. Version 6.1.8 belongs to the supported LTS release line. Its dependencies are restored through the project `PackageReference`; the ReportViewer and SQL Server Types packages remain in `packages.config`.
+Database initialization is automatic and safe to repeat. It adds missing schema objects and inserts records only when their keys/names are absent; it does not drop tables or replace existing account passwords. Debug and Release connect to the same named LocalDB database, so switching build configuration does not create or attach a different MDF copy. The database files are stored by LocalDB under the current Windows user profile, outside the repository.
 
-## Database behavior
+## Demo login accounts
 
-Customer registration, customer check-in, service creation, and payment settlement use database operations. Multi-step registration, service requests, and settlement share one connection and transaction and commit on success or roll back on failure. Searches, date filters, updates, and deletes use SQL parameters. Reports and dashboard totals are queried from database records. The customer form binds its vehicle type `DataTable` through a `BindingSource`; custom action grids remain manually populated to preserve their existing layout. The receipt uses the typed `DataSet` and a disposed `SqlDataAdapter`.
+The current authentication code checks `tbEmployer.name` and compares the submitted password directly with `tbEmployer.password`. The legacy schema stores this password as plain text in `VARCHAR(50)`, so these demonstration values use that same format. They are public sample credentials and must never be reused for a real business or production system.
+
+| Username | Password | Role | Purpose |
+| --- | --- | --- | --- |
+| `DemoManager` | `WashManager2026!` | Manager | Full management access, including staff and system settings. |
+| `DemoSupervisor` | `WashSupervisor2026!` | Supervisor | Customer, service, report, cashier, and dashboard access. |
+| `DemoCashier` | `WashCashier2026!` | Cashier | Cashier/payment screen access. |
+| `DemoWorker` | `WashWorker2026!` | Worker | Work queue access. |
+
+These are the four role strings recognized by the application: `Manager`, `Supervisor`, `Cashier`, and `Worker`. The seed script inserts each demo username only if it is absent; it never changes the password or role of an existing account with that username. The manager account is therefore ready to sign in on a fresh database. From the manager account, staff can also be created in the existing Staff Management screen.
+
+Customer registration on the login screen creates a **customer/car wash record**, not a staff login. Staff self-registration is separate: when no Manager exists, the first staff account becomes Manager; later self-registered staff receive the Worker role.
+
+## Database scripts
+
+- `CarWashManagementSystem/DatabaseSetup.sql` creates the LocalDB database and all application tables, primary keys, relationships, and constraints. It also adds the vehicle/service catalog examples needed by a new installation. Existing tables and rows are not dropped or replaced.
+- `CarWashManagementSystem/DatabaseSeed.sql` inserts the four documented demo staff accounts and neutral company details. It does not overwrite an existing account or password.
+- Both scripts are embedded in the application and run automatically in that order. For manual setup, connect SQL Server Management Studio or `sqlcmd` to `(localdb)\MSSQLLocalDB` using Windows authentication, then run `DatabaseSetup.sql` followed by `DatabaseSeed.sql`.
+
+The application database name is `CarWashManagementSystemDb`. It is intentionally distinct from the old MDF database name so the app will not silently attach or use an old Debug/Release file copy. Existing local `DBCarWash.mdf`/`.ldf` files are not used by this portable setup and are excluded from Git; this repository relies on the SQL scripts instead.
+
+## Troubleshooting
+
+- **LocalDB connection or database creation fails:** install SQL Server Express LocalDB, then check that the current Windows account can start the `MSSQLLocalDB` instance. LocalDB starts on demand for the current user. See Microsoft's [LocalDB overview and troubleshooting guide](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb).
+- **NuGet restore fails:** confirm internet access and restore the packages from Visual Studio's NuGet prompt or Package Manager. `Microsoft.Data.SqlClient` 6.1.8 is a project `PackageReference`; the ReportViewer and SQL Server Types dependencies remain in `packages.config`.
+- **A demo login fails:** confirm the app is connecting to `CarWashManagementSystemDb` and that `DatabaseSeed.sql` has run. The seed intentionally does not reset an existing account's password. On a fresh database, all four documented logins are inserted automatically.
+- **SQL setup reports a missing table or relationship:** run `DatabaseSetup.sql` before `DatabaseSeed.sql`; do not run the seed against a database with a different schema.
+
+## Notes
+
+- WhatsApp/Brevo integration settings are optional and remain blank/placeholders in `App.config`; no service credentials are required to log in or use the core system.
+- The demo accounts are for coursework demonstration only. The existing plain-text password mechanism is retained for compatibility with the project; do not deploy this application with real user accounts or credentials.

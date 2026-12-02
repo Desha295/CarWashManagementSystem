@@ -18,13 +18,11 @@ namespace CarWashManagementSystem
             Application.SetCompatibleTextRenderingDefault(false);
             try
             {
-                DatabaseInitializer.EnsureWashWorkflowColumns();
-                DatabaseInitializer.EnsureCustomerEmailColumn();
-                DatabaseInitializer.EnsureCompanyPrimaryKey();
+                DatabaseInitializer.EnsureDatabaseReady();
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show("The database schema could not be prepared.\n\n" + ex.Message,
+                MessageBox.Show("The local database could not be created or prepared. Install SQL Server Express LocalDB and confirm the MSSQLLocalDB instance can start.\n\n" + ex.Message,
                     "Car Wash Management System", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

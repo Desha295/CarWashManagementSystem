@@ -1,77 +1,77 @@
+using System;
+using System.Configuration;
+using System.IO;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 
 namespace CarWashManagementSystem
 {
     internal static class DatabaseInitializer
     {
-        public static void EnsureCustomerEmailColumn()
+        private const string DatabaseName = "CarWashManagementSystemDb";
+        private const string ResourcePrefix = "CarWashManagementSystem.";
+
+        public static void EnsureDatabaseReady()
         {
-            dbConnect db = new dbConnect();
-            try
+            ConnectionStringSettings configured = ConfigurationManager.ConnectionStrings["CarWashDb"];
+            if (configured == null || String.IsNullOrWhiteSpace(configured.ConnectionString))
+                throw new InvalidOperationException("The CarWashDb connection string is missing from App.config.");
+
+            SqlConnectionStringBuilder applicationConnection = new SqlConnectionStringBuilder(configured.ConnectionString)
             {
-                db.open();
+                InitialCatalog = DatabaseName
+            };
+            applicationConnection.Remove("AttachDBFilename");
+            SqlConnectionStringBuilder masterConnection = new SqlConnectionStringBuilder(applicationConnection.ConnectionString)
+            {
+                InitialCatalog = "master"
+            };
+
+            using (SqlConnection connection = new SqlConnection(masterConnection.ConnectionString))
+            {
+                connection.Open();
                 using (SqlCommand command = new SqlCommand(
-                    "IF COL_LENGTH('dbo.tbCustomer', 'email') IS NULL " +
-                    "ALTER TABLE dbo.tbCustomer ADD email NVARCHAR(254) NULL;",
-                    db.connect()))
+                    "IF DB_ID(N'CarWashManagementSystemDb') IS NULL CREATE DATABASE [CarWashManagementSystemDb];",
+                    connection))
                 {
+                    command.CommandTimeout = 120;
                     command.ExecuteNonQuery();
                 }
             }
-            finally
+
+            using (SqlConnection connection = new SqlConnection(applicationConnection.ConnectionString))
             {
-                db.close();
+                connection.Open();
+                ExecuteEmbeddedScript(connection, "DatabaseSetup.sql");
+                ExecuteEmbeddedScript(connection, "DatabaseSeed.sql");
             }
         }
 
-        public static void EnsureWashWorkflowColumns()
+        private static void ExecuteEmbeddedScript(SqlConnection connection, string fileName)
         {
-            dbConnect db = new dbConnect();
-            try
+            string resourceName = ResourcePrefix + fileName;
+            Assembly assembly = Assembly.GetExecutingAssembly();
+            using (Stream stream = assembly.GetManifestResourceStream(resourceName))
             {
-                db.open();
-                using (SqlCommand command = new SqlCommand(
-                    "IF COL_LENGTH('dbo.tbCash', 'washstatus') IS NULL " +
-                    "ALTER TABLE dbo.tbCash ADD washstatus NVARCHAR(20) NOT NULL " +
-                    "CONSTRAINT DF_tbCash_washstatus DEFAULT ('Waiting') WITH VALUES; " +
-                    "IF COL_LENGTH('dbo.tbCash', 'washstartedat') IS NULL " +
-                    "ALTER TABLE dbo.tbCash ADD washstartedat DATETIME NULL; " +
-                    "IF COL_LENGTH('dbo.tbCash', 'washreadyat') IS NULL " +
-                    "ALTER TABLE dbo.tbCash ADD washreadyat DATETIME NULL; " +
-                    "IF COL_LENGTH('dbo.tbCash', 'washdeliveredat') IS NULL " +
-                    "ALTER TABLE dbo.tbCash ADD washdeliveredat DATETIME NULL;",
-                    db.connect()))
-                {
-                    command.ExecuteNonQuery();
-                }
-            }
-            finally
-            {
-                db.close();
-            }
-        }
+                if (stream == null)
+                    throw new InvalidOperationException("The embedded database script is missing: " + fileName);
 
-        public static void EnsureCompanyPrimaryKey()
-        {
-            dbConnect db = new dbConnect();
-            try
-            {
-                db.open();
-                using (SqlCommand command = new SqlCommand(
-                    "IF COL_LENGTH('dbo.tbCompany', 'id') IS NULL " +
-                    "ALTER TABLE dbo.tbCompany ADD id INT IDENTITY(1,1) NOT NULL; " +
-                    "IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID('dbo.tbCompany') AND type='PK') " +
-                    "ALTER TABLE dbo.tbCompany ADD CONSTRAINT PK_tbCompany PRIMARY KEY (id);",
-                    db.connect()))
+                using (StreamReader reader = new StreamReader(stream))
                 {
-                    command.ExecuteNonQuery();
+                    string script = reader.ReadToEnd();
+                    string[] batches = Regex.Split(script, @"^[ \t]*GO[ \t]*(?:--.*)?\r?$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+                    foreach (string batch in batches)
+                    {
+                        if (String.IsNullOrWhiteSpace(batch)) continue;
+                        using (SqlCommand command = new SqlCommand(batch, connection))
+                        {
+                            command.CommandTimeout = 120;
+                            command.ExecuteNonQuery();
+                        }
+                    }
                 }
-            }
-            finally
-            {
-                db.close();
             }
         }
     }
 }
-

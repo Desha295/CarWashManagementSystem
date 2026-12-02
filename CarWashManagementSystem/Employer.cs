@@ -13,9 +13,7 @@ namespace CarWashManagementSystem
 {
     public partial class Employer : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         public Employer()
         {
@@ -60,11 +58,12 @@ namespace CarWashManagementSystem
                 {
                     if(MessageBox.Show("Are you sure you want to delete this record?","Delete Record",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbEmployer WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvEmployer.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
-                        cm.ExecuteNonQuery();
-                        dbcon.close();
+                        using (SqlCommand command = new SqlCommand("DELETE FROM tbEmployer WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvEmployer.Rows[e.RowIndex].Cells[1].Value);
+                            command.ExecuteNonQuery();
+                        }
                         MessageBox.Show("Employer data has been successfully removed!", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
@@ -72,6 +71,7 @@ namespace CarWashManagementSystem
                 {
                     MessageBox.Show(ex.Message, title);
                 }
+                finally { dbcon.close(); }
                 loadEmployer();
             }
         }
@@ -83,15 +83,16 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for employer list
                 dgvEmployer.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbEmployer WHERE CONCAT (name,address,role) LIKE @search", dbcon.connect());
-                cm.Parameters.Add("@search", SqlDbType.NVarChar, 400).Value = "%" + txtSearch.Text.Trim() + "%";
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while(dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT * FROM tbEmployer WHERE CONCAT (name,address,role) LIKE @search", dbcon.connect()))
                 {
-                    i++;
-                    // to add data to the datagridview from the database
-                    dgvEmployer.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), dr[2].ToString(), dr[3].ToString(), DateTime.Parse(dr[4].ToString()).ToShortDateString(), dr[5].ToString(), dr[6].ToString(), dr[7].ToString(), dr[8].ToString());                    
+                    command.Parameters.Add("@search", SqlDbType.VarChar, 160).Value = "%" + txtSearch.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvEmployer.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString(), reader[3].ToString(), DateTime.Parse(reader[4].ToString()).ToShortDateString(), reader[5].ToString(), reader[6].ToString(), reader[7].ToString(), reader[8].ToString());
+                    }
                 }
                 dbcon.close();
             }
@@ -99,6 +100,7 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
         #endregion method
 

@@ -13,11 +13,9 @@ namespace CarWashManagementSystem
 {
     public partial class Setting : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
-        bool hasdetail = false;
+        int? companyId;
         private readonly MainForm mainForm;
         public Setting(MainForm parent)
         {
@@ -63,11 +61,12 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbVehicleType WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvVehicleType.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
-                        cm.ExecuteNonQuery();
-                        dbcon.close();
+                        using (SqlCommand command = new SqlCommand("DELETE FROM tbVehicleType WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvVehicleType.Rows[e.RowIndex].Cells[1].Value);
+                            command.ExecuteNonQuery();
+                        }
                         MessageBox.Show("Vehicle type data has been successfully removed!", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
@@ -75,6 +74,7 @@ namespace CarWashManagementSystem
                 {
                     MessageBox.Show(ex.Message, title);
                 }
+                finally { dbcon.close(); }
             }
             loadVehicleType();// to reload the vehicle list after update the record
         }
@@ -84,15 +84,16 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for vehicle list
                 dgvVehicleType.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbVehicleType WHERE CONCAT (name,class) LIKE @search", dbcon.connect());
-                cm.Parameters.Add("@search", SqlDbType.NVarChar, 200).Value = "%" + txtSearchVT.Text.Trim() + "%";
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while (dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT * FROM tbVehicleType WHERE CONCAT (name,class) LIKE @search", dbcon.connect()))
                 {
-                    i++;
-                    // to add data to the datagridview from the database
-                    dgvVehicleType.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), dr[2].ToString());
+                    command.Parameters.Add("@search", SqlDbType.VarChar, 110).Value = "%" + txtSearchVT.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvVehicleType.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString());
+                    }
                 }
                 dbcon.close();
             }
@@ -100,6 +101,7 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
 
 
@@ -141,11 +143,12 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbCostofGood WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCostofGoodSold.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
-                        cm.ExecuteNonQuery();
-                        dbcon.close();
+                        using (SqlCommand command = new SqlCommand("DELETE FROM tbCostofGood WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCostofGoodSold.Rows[e.RowIndex].Cells[1].Value);
+                            command.ExecuteNonQuery();
+                        }
                         MessageBox.Show("Cost of good sold data has been successfully removed!", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
@@ -153,6 +156,7 @@ namespace CarWashManagementSystem
                 {
                     MessageBox.Show(ex.Message, title);
                 }
+                finally { dbcon.close(); }
             }
             loadCostofGood();// to reload the cost of good sold list after edit and update the record
             RefreshMainDashboard();
@@ -170,15 +174,16 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for cost of good sole
                 dgvCostofGoodSold.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbCostofGood WHERE costname LIKE @search", dbcon.connect());
-                cm.Parameters.Add("@search", SqlDbType.NVarChar, 200).Value = "%" + txtSearchCoG.Text.Trim() + "%";
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while (dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT * FROM tbCostofGood WHERE costname LIKE @search OR CONVERT(nvarchar(10),date,23) LIKE @search", dbcon.connect()))
                 {
-                    i++;
-                    // to add data to the datagridview from the database
-                    dgvCostofGoodSold.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), dr[2].ToString(),DateTime.Parse(dr[3].ToString()).ToShortDateString());
+                    command.Parameters.Add("@search", SqlDbType.VarChar, 200).Value = "%" + txtSearchCoG.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvCostofGoodSold.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString(),DateTime.Parse(reader[3].ToString()).ToShortDateString());
+                    }
                 }
                 dbcon.close();
             }
@@ -186,6 +191,7 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
         #endregion CostofGoodSold
 
@@ -196,27 +202,28 @@ namespace CarWashManagementSystem
             try
             {
                 dbcon.open();
-                cm = new SqlCommand("SELECT * FROM tbCompany", dbcon.connect());
-                dr = cm.ExecuteReader();
-                dr.Read();
-                if(dr.HasRows)
+                using (SqlCommand command = new SqlCommand("SELECT TOP 1 id,name,address FROM tbCompany ORDER BY id", dbcon.connect()))
+                using (SqlDataReader reader = command.ExecuteReader())
                 {
-                    hasdetail = true;
-                    txtComName.Text = dr["name"].ToString();
-                    txtComAddress.Text= dr["address"].ToString();
+                    if (reader.Read())
+                    {
+                        companyId = Convert.ToInt32(reader["id"]);
+                        txtComName.Text = Convert.ToString(reader["name"]);
+                        txtComAddress.Text = Convert.ToString(reader["address"]);
+                    }
+                    else
+                    {
+                        companyId = null;
+                        txtComName.Clear();
+                        txtComAddress.Clear();
+                    }
                 }
-                else
-                {
-                    txtComName.Clear();
-                    txtComAddress.Clear();
-                }
-                dr.Close();
-                dbcon.close();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
 
         }
        
@@ -225,25 +232,35 @@ namespace CarWashManagementSystem
         {
             try
             {
+                if (String.IsNullOrWhiteSpace(txtComName.Text) || String.IsNullOrWhiteSpace(txtComAddress.Text) || txtComName.Text.Trim().Length > 50 || txtComAddress.Text.Trim().Length > 50)
+                {
+                    MessageBox.Show("Enter a company name and address of 50 characters or fewer.", title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
                 if(MessageBox.Show("Save company detail?","Confirm",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)
                 {// now we create a function for execute querry only one line 
-                    if(hasdetail)
+                    if(companyId.HasValue)
                     {
-                        using (SqlCommand save = new SqlCommand("UPDATE tbCompany SET name=@name, address=@address", dbcon.connect()))
+                        using (SqlCommand save = new SqlCommand("UPDATE tbCompany SET name=@name, address=@address WHERE id=@id", dbcon.connect()))
                         {
-                            save.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = txtComName.Text.Trim();
-                            save.Parameters.Add("@address", SqlDbType.NVarChar, 250).Value = txtComAddress.Text.Trim();
-                            dbcon.open(); save.ExecuteNonQuery(); dbcon.close();
+                            save.Parameters.Add("@id", SqlDbType.Int).Value = companyId.Value;
+                            save.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = txtComName.Text.Trim();
+                            save.Parameters.Add("@address", SqlDbType.VarChar, 50).Value = txtComAddress.Text.Trim();
+                            dbcon.open();
+                            if (save.ExecuteNonQuery() != 1) throw new InvalidOperationException("The company record was not found. Reload company details and try again.");
+                            dbcon.close();
                         }
                     }
                     else
                     {
                         using (SqlCommand save = new SqlCommand("INSERT INTO tbCompany (name,address) VALUES (@name,@address)", dbcon.connect()))
                         {
-                            save.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = txtComName.Text.Trim();
-                            save.Parameters.Add("@address", SqlDbType.NVarChar, 250).Value = txtComAddress.Text.Trim();
-                            dbcon.open(); save.ExecuteNonQuery(); dbcon.close();
-                            hasdetail = true;
+                            save.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = txtComName.Text.Trim();
+                            save.Parameters.Add("@address", SqlDbType.VarChar, 50).Value = txtComAddress.Text.Trim();
+                            dbcon.open();
+                            save.ExecuteNonQuery();
+                            dbcon.close();
+                            loadCompany();
                         }
                     }
                     MessageBox.Show("Company detail has been successfully saved!", "Save Record", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -254,6 +271,7 @@ namespace CarWashManagementSystem
 
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
 
         private void btnCancel_Click(object sender, EventArgs e)

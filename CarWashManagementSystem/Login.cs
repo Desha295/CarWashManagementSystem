@@ -13,9 +13,7 @@ namespace CarWashManagementSystem
 {
     public partial class Login : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         private readonly Button btnSetupManager = new Button();
         public Login()
@@ -104,13 +102,13 @@ namespace CarWashManagementSystem
             try
             {
                 dbcon.open();
-                using (cm = new SqlCommand("SELECT TOP 1 name, address FROM tbCompany", dbcon.connect()))
-                using (dr = cm.ExecuteReader())
+                using (SqlCommand command = new SqlCommand("SELECT TOP 1 name, address FROM tbCompany", dbcon.connect()))
+                using (SqlDataReader reader = command.ExecuteReader())
                 {
-                    if (dr.Read())
+                    if (reader.Read())
                     {
-                        lblCompany.Text = dr["name"].ToString();
-                        lblAddress.Text = dr["address"].ToString();
+                        lblCompany.Text = reader["name"].ToString();
+                        lblAddress.Text = reader["address"].ToString();
                     }
                 }
             }
@@ -138,11 +136,11 @@ namespace CarWashManagementSystem
                 dbcon.open();
                 string employeeName = null;
                 string employeeRole = null;
-                using (cm = new SqlCommand("SELECT TOP 1 name, role FROM tbEmployer WHERE name = @name AND password = @password ORDER BY CASE WHEN role = 'Manager' THEN 0 ELSE 1 END, id", dbcon.connect()))
+                using (SqlCommand command = new SqlCommand("SELECT TOP 1 name, role FROM tbEmployer WHERE name = @name AND password = @password ORDER BY CASE WHEN role = 'Manager' THEN 0 ELSE 1 END, id", dbcon.connect()))
                 {
-                    cm.Parameters.AddWithValue("@name", txtName.Text.Trim());
-                    cm.Parameters.AddWithValue("@password", txtPassword.Text);
-                    using (SqlDataReader reader = cm.ExecuteReader())
+                    command.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = txtName.Text.Trim();
+                    command.Parameters.Add("@password", SqlDbType.VarChar, 50).Value = txtPassword.Text;
+                    using (SqlDataReader reader = command.ExecuteReader())
                     {
                         if (reader.Read())
                         {

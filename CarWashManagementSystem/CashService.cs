@@ -14,9 +14,7 @@ namespace CarWashManagementSystem
 {
     public partial class CashService : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         Cash cash;
         public CashService(Cash cashForm)
@@ -67,7 +65,7 @@ namespace CarWashManagementSystem
                         "WHERE NOT EXISTS (SELECT 1 FROM tbCash WHERE sid=@sid AND transno=@transno)",
                         dbcon.connect(), transaction))
                     {
-                        command.Parameters.Add("@transno", SqlDbType.NVarChar, 30).Value = cash.lblTransno.Text;
+                        command.Parameters.Add("@transno", SqlDbType.VarChar, 50).Value = cash.lblTransno.Text;
                         command.Parameters.Add("@cid", SqlDbType.Int).Value = cash.customerId;
                         command.Parameters.Add("@sid", SqlDbType.Int).Value = Convert.ToInt32(row.Cells[1].Value);
                         command.Parameters.Add("@vid", SqlDbType.Int).Value = cash.vehicleTypeId;
@@ -75,8 +73,8 @@ namespace CarWashManagementSystem
                         priceParameter.Precision = 18;
                         priceParameter.Scale = 2;
                         priceParameter.Value = price;
-                        command.Parameters.Add("@date", SqlDbType.DateTime).Value = DateTime.Now;
-                        command.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Pending";
+                        command.Parameters.Add("@date", SqlDbType.Date).Value = DateTime.Today;
+                        command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Pending";
                         insertedCount += command.ExecuteNonQuery();
                     }
                 }
@@ -118,15 +116,15 @@ namespace CarWashManagementSystem
                 int i = 0;
                 dgvService.Rows.Clear();
                 dbcon.open();
-                using (cm = new SqlCommand("SELECT id,name,price FROM tbService WHERE name LIKE @search ORDER BY name", dbcon.connect()))
+                using (SqlCommand command = new SqlCommand("SELECT id,name,price FROM tbService WHERE name LIKE @search ORDER BY name", dbcon.connect()))
                 {
-                    cm.Parameters.Add("@search", SqlDbType.NVarChar, 100).Value = "%" + txtSearch.Text.Trim() + "%";
-                    using (dr = cm.ExecuteReader())
+                    command.Parameters.Add("@search", SqlDbType.VarChar, 50).Value = "%" + txtSearch.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
                     {
-                        while (dr.Read())
+                        while (reader.Read())
                         {
                             i++;
-                            dgvService.Rows.Add(i, dr["id"], dr["name"], dr["price"]);
+                            dgvService.Rows.Add(i, reader["id"], reader["name"], reader["price"]);
                         }
                     }
                 }

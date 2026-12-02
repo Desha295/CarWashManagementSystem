@@ -15,7 +15,6 @@ namespace CarWashManagementSystem
 {
     public partial class EmployerModule : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
         string title = "Car Wash Management System";
         bool check = false;
@@ -43,19 +42,13 @@ namespace CarWashManagementSystem
                     if (HasDuplicateCredentials(null)) return;
                     if (MessageBox.Show("Are you sure you want to register this employer?", "Employer Registration", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("INSERT INTO tbEmployer(name,phone,address,dob,gender,role,salary,password)VALUES(@name,@phone,@address,@dob,@gender,@role,@salary,@password)",dbcon.connect());
-                        cm.Parameters.AddWithValue("@name",txtName.Text);
-                        cm.Parameters.AddWithValue("@phone", txtPhone.Text);
-                        cm.Parameters.AddWithValue("@address", txtAddress.Text);
-                        cm.Parameters.AddWithValue("@dob", dtDob.Value);
-                        cm.Parameters.AddWithValue("@gender", rdMale.Checked ? "Male" : "Female");//like if condition
-                        cm.Parameters.AddWithValue("@role", cbRole.Text);
-                        SqlParameter salary = cm.Parameters.Add("@salary", SqlDbType.Decimal); salary.Precision = 18; salary.Scale = 2; salary.Value = Decimal.Parse(txtSalary.Text, CultureInfo.CurrentCulture);
-                        cm.Parameters.AddWithValue("@password", txtPassword.Text);
-
-                        dbcon.open();// to open connection
-                        cm.ExecuteNonQuery();
-                        dbcon.close();// to close connection
+                        dbcon.open();
+                        using (SqlCommand command = new SqlCommand("INSERT INTO tbEmployer(name,phone,address,dob,gender,role,salary,password) VALUES(@name,@phone,@address,@dob,@gender,@role,@salary,@password)", dbcon.connect()))
+                        {
+                            AddEmployerParameters(command);
+                            command.ExecuteNonQuery();
+                        }
+                        dbcon.close();
                         MessageBox.Show("Employer has been successfully registered!",title);
                         check = false;
                         Clear();//to clear data field, after data inserted into the database                        
@@ -66,9 +59,9 @@ namespace CarWashManagementSystem
             }
             catch (Exception ex)
             {
-
-                MessageBox.Show(ex.Message,title);
+                MessageBox.Show("Couldn't save employee information.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
         }
 
         private void btnUpdate_Click(object sender, EventArgs e)
@@ -81,20 +74,14 @@ namespace CarWashManagementSystem
                     if (HasDuplicateCredentials(lblEid.Text)) return;
                     if (MessageBox.Show("Are you sure you want to edit this record?", "Employer Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("UPDATE tbEmployer SET name=@name, phone=@phone, address=@address, dob=@dob, gender=@gender, role=@role, salary=@salary, password=@password WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblEid.Text);
-                        cm.Parameters.AddWithValue("@name", txtName.Text);
-                        cm.Parameters.AddWithValue("@phone", txtPhone.Text);
-                        cm.Parameters.AddWithValue("@address", txtAddress.Text);
-                        cm.Parameters.AddWithValue("@dob", dtDob.Value);
-                        cm.Parameters.AddWithValue("@gender", rdMale.Checked ? "Male" : "Female");//like if condition
-                        cm.Parameters.AddWithValue("@role", cbRole.Text);
-                        SqlParameter salary = cm.Parameters.Add("@salary", SqlDbType.Decimal); salary.Precision = 18; salary.Scale = 2; salary.Value = Decimal.Parse(txtSalary.Text, CultureInfo.CurrentCulture);
-                        cm.Parameters.AddWithValue("@password", txtPassword.Text);
-
-                        dbcon.open();// to open connection
-                        cm.ExecuteNonQuery();
-                        dbcon.close();// to close connection
+                        dbcon.open();
+                        using (SqlCommand command = new SqlCommand("UPDATE tbEmployer SET name=@name,phone=@phone,address=@address,dob=@dob,gender=@gender,role=@role,salary=@salary,password=@password WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblEid.Text);
+                            AddEmployerParameters(command);
+                            if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("The employee record was not found. Reload the list and try again.");
+                        }
+                        dbcon.close();
                         MessageBox.Show("Employer has been successfully registered!", title);
                         Clear();//to clear data field, after data inserted into the database
                         this.Dispose();
@@ -105,9 +92,9 @@ namespace CarWashManagementSystem
             }
             catch (Exception ex)
             {
-
-                MessageBox.Show(ex.Message, title);
+                MessageBox.Show("Couldn't update employee information.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
@@ -156,10 +143,16 @@ namespace CarWashManagementSystem
         public void checkField()
         {
             check = false;
-            if(txtAddress.Text==""||txtName.Text==""||txtPhone.Text==""||txtSalary.Text=="")
+            decimal salary;
+            if(txtAddress.Text==""||txtName.Text==""||txtPhone.Text==""||!Decimal.TryParse(txtSalary.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out salary)||salary<0m)
             {
-                MessageBox.Show("Required data Field!", "Warning");
+                MessageBox.Show("Enter the employee's name, phone, address, and a valid non-negative salary.", "Warning");
                 return; // return to the data field and form
+            }
+            if (txtName.Text.Trim().Length > 50 || txtPhone.Text.Trim().Length > 50 || txtPassword.Text.Length > 50 || cbRole.Text.Length > 50)
+            {
+                MessageBox.Show("Name, phone, role, and password must each fit the 50-character database columns.", "Warning");
+                return;
             }
 
             if (txtPassword.Text.Length < 6)
@@ -188,8 +181,8 @@ namespace CarWashManagementSystem
 
                 using (SqlCommand command = new SqlCommand(query, dbcon.connect()))
                 {
-                    command.Parameters.AddWithValue("@name", txtName.Text.Trim());
-                    command.Parameters.AddWithValue("@password", txtPassword.Text);
+                    command.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = txtName.Text.Trim();
+                    command.Parameters.Add("@password", SqlDbType.VarChar, 50).Value = txtPassword.Text;
                     if (!String.IsNullOrWhiteSpace(excludedEmployerId))
                     command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(excludedEmployerId);
 
@@ -206,6 +199,20 @@ namespace CarWashManagementSystem
             {
                 dbcon.close();
             }
+        }
+
+        private void AddEmployerParameters(SqlCommand command)
+        {
+            command.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = txtName.Text.Trim();
+            command.Parameters.Add("@phone", SqlDbType.VarChar, 50).Value = txtPhone.Text.Trim();
+            command.Parameters.Add("@address", SqlDbType.Text).Value = txtAddress.Text.Trim();
+            command.Parameters.Add("@dob", SqlDbType.Date).Value = dtDob.Value.Date;
+            command.Parameters.Add("@gender", SqlDbType.VarChar, 50).Value = rdMale.Checked ? "Male" : "Female";
+            command.Parameters.Add("@role", SqlDbType.VarChar, 50).Value = cbRole.Text;
+            SqlParameter salary = command.Parameters.Add("@salary", SqlDbType.Decimal);
+            salary.Precision = 18; salary.Scale = 2;
+            salary.Value = Decimal.Parse(txtSalary.Text, CultureInfo.CurrentCulture);
+            command.Parameters.Add("@password", SqlDbType.VarChar, 50).Value = txtPassword.Text;
         }
 
         // to check the age and calculate for under 18

@@ -50,6 +50,28 @@ namespace CarWashManagementSystem
                 db.close();
             }
         }
+
+        public static void EnsureCompanyPrimaryKey()
+        {
+            dbConnect db = new dbConnect();
+            try
+            {
+                db.open();
+                using (SqlCommand command = new SqlCommand(
+                    "IF COL_LENGTH('dbo.tbCompany', 'id') IS NULL " +
+                    "ALTER TABLE dbo.tbCompany ADD id INT IDENTITY(1,1) NOT NULL; " +
+                    "IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id=OBJECT_ID('dbo.tbCompany') AND type='PK') " +
+                    "ALTER TABLE dbo.tbCompany ADD CONSTRAINT PK_tbCompany PRIMARY KEY (id);",
+                    db.connect()))
+                {
+                    command.ExecuteNonQuery();
+                }
+            }
+            finally
+            {
+                db.close();
+            }
+        }
     }
 }
 

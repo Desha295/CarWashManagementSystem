@@ -14,7 +14,6 @@ namespace CarWashManagementSystem
 {
     public partial class ManageCostofGoodSold : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
         string title = "Car Wash Management System";
         Setting setting;
@@ -34,19 +33,19 @@ namespace CarWashManagementSystem
         {
             try
             {
-                checkField();
+                decimal amount;
+                checkField(out amount);
                 if(check)
                 {
                     if (MessageBox.Show("Are you sure you want to register this cost of good sold?", "Cost of Good Sold Registration", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("INSERT INTO tbCostofGood(costname,cost,date)VALUES(@costname,@cost,@date)", dbcon.connect());
-                        cm.Parameters.AddWithValue("@costname", txtCostName.Text);
-                        SqlParameter cost = cm.Parameters.Add("@cost", SqlDbType.Decimal); cost.Precision = 18; cost.Scale = 2; cost.Value = Decimal.Parse(txtCost.Text, CultureInfo.CurrentCulture);
-                        cm.Parameters.AddWithValue("@date", dtCoG.Value);
-
-                        dbcon.open();// to open connection
-                        cm.ExecuteNonQuery();
-                        dbcon.close();// to close connection
+                        dbcon.open();
+                        using (SqlCommand command = new SqlCommand("INSERT INTO tbCostofGood(costname,cost,date) VALUES(@costname,@cost,@date)", dbcon.connect()))
+                        {
+                            AddCostParameters(command, amount);
+                            command.ExecuteNonQuery();
+                        }
+                        dbcon.close();
                         MessageBox.Show("Cost of good sold has been successfully registered!", title);
                         Clear();//to clear data field, after data inserted into the database
                         setting.loadCostofGood();
@@ -57,28 +56,29 @@ namespace CarWashManagementSystem
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, title);
+                MessageBox.Show("Couldn't save the expense.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
         }
 
         private void btnUpdate_Click(object sender, EventArgs e)
         {
             try
             {
-                checkField();
+                decimal amount;
+                checkField(out amount);
                 if (check)
                 {
                     if (MessageBox.Show("Are you sure you want to edit this cost of good sold?", "Cost of Good Sold Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("UPDATE tbCostofGood SET costname=@costname, cost=@cost, date=@date WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblCid.Text);
-                        cm.Parameters.AddWithValue("@costname", txtCostName.Text);
-                        SqlParameter cost = cm.Parameters.Add("@cost", SqlDbType.Decimal); cost.Precision = 18; cost.Scale = 2; cost.Value = Decimal.Parse(txtCost.Text, CultureInfo.CurrentCulture);
-                        cm.Parameters.AddWithValue("@date", dtCoG.Value);
-
-                        dbcon.open();// to open connection
-                        cm.ExecuteNonQuery();
-                        dbcon.close();// to close connection
+                        dbcon.open();
+                        using (SqlCommand command = new SqlCommand("UPDATE tbCostofGood SET costname=@costname,cost=@cost,date=@date WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblCid.Text);
+                            AddCostParameters(command, amount);
+                            if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("The expense record was not found. Reload the list and try again.");
+                        }
+                        dbcon.close();
                         MessageBox.Show("Cost of good sold has been successfully Edited!", title);
                         Clear();//to clear data field, after data inserted into the database
                         this.Dispose();
@@ -88,8 +88,9 @@ namespace CarWashManagementSystem
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, title);
+                MessageBox.Show("Couldn't update the expense.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
@@ -113,14 +114,25 @@ namespace CarWashManagementSystem
 
         #region method
 
-        public void checkField()
+        private bool checkField(out decimal amount)
         {
-            if (txtCostName.Text == ""|| txtCost.Text=="")
+            check = false;
+            if (String.IsNullOrWhiteSpace(txtCostName.Text) || txtCostName.Text.Trim().Length > 50 || !Decimal.TryParse(txtCost.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out amount) || amount < 0m)
             {
-                MessageBox.Show("Required data field!", "Warning");
-                return; // return to the data field and form
+                amount = 0m;
+                MessageBox.Show("Enter an expense name (50 characters or fewer) and a valid non-negative amount.", "Warning");
+                return false;
             }
             check = true;
+            return true;
+        }
+
+        private void AddCostParameters(SqlCommand command, decimal amount)
+        {
+            command.Parameters.Add("@costname", SqlDbType.VarChar, 50).Value = txtCostName.Text.Trim();
+            SqlParameter cost = command.Parameters.Add("@cost", SqlDbType.Decimal);
+            cost.Precision = 18; cost.Scale = 2; cost.Value = amount;
+            command.Parameters.Add("@date", SqlDbType.Date).Value = dtCoG.Value.Date;
         }
 
         public void Clear()

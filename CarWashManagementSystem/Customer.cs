@@ -13,9 +13,7 @@ namespace CarWashManagementSystem
 {
     public partial class Customer : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         public Customer()
         {
@@ -58,11 +56,12 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbCustomer WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCustomer.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
-                        cm.ExecuteNonQuery();
-                        dbcon.close();
+                        using (SqlCommand command = new SqlCommand("DELETE FROM tbCustomer WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvCustomer.Rows[e.RowIndex].Cells[1].Value);
+                            command.ExecuteNonQuery();
+                        }
                         MessageBox.Show("Customer data has been successfully removed!", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
@@ -70,6 +69,7 @@ namespace CarWashManagementSystem
                 {
                     MessageBox.Show(ex.Message, title);
                 }
+                finally { dbcon.close(); }
             }
             loadCustomer();
         }
@@ -86,17 +86,17 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for customer list
                 dgvCustomer.Rows.Clear();
-                cm = new SqlCommand("SELECT C.id,C.name, phone, carno, carmodel, V.name, address, points, email FROM tbCustomer AS C INNER JOIN tbVehicleType AS V ON C.vid=V.id WHERE CONCAT (C.name,carno,carmodel,address,email) LIKE @search", dbcon.connect());
-                cm.Parameters.Add("@search", SqlDbType.NVarChar, 500).Value = "%" + txtSearch.Text.Trim() + "%";
                 dbcon.open();
-                using (dr = cm.ExecuteReader())
-                while (dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT C.id,C.name, phone, carno, carmodel, V.name, address, points, email FROM tbCustomer AS C INNER JOIN tbVehicleType AS V ON C.vid=V.id WHERE CONCAT (C.name,carno,carmodel,address,email) LIKE @search", dbcon.connect()))
                 {
-                    i++;
-                    // to add data to the datagridview from the database
-                    dgvCustomer.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), dr[2].ToString(), dr[3].ToString(), dr[4].ToString(), dr[5].ToString(), dr[6].ToString(), dr[7].ToString(), dr[8] == DBNull.Value ? "" : dr[8].ToString());
+                    command.Parameters.Add("@search", SqlDbType.NVarChar, 500).Value = "%" + txtSearch.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvCustomer.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString(), reader[3].ToString(), reader[4].ToString(), reader[5].ToString(), reader[6].ToString(), reader[7].ToString(), reader[8] == DBNull.Value ? "" : reader[8].ToString());
+                    }
                 }
-                dbcon.close();
             }
             catch (Exception ex)
             {
@@ -108,16 +108,18 @@ namespace CarWashManagementSystem
         public int vehicleIdbyName(string str)
         {
             int i = 0;
-            cm = new SqlCommand("SELECT id FROM tbVehicleType WHERE name=@name", dbcon.connect());
-            cm.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = str;
-            dbcon.open();
-            dr = cm.ExecuteReader();           
-            dr.Read();
-            if(dr.HasRows)
+            try
             {
-                i = int.Parse(dr["id"].ToString());
+                dbcon.open();
+                using (SqlCommand command = new SqlCommand("SELECT id FROM tbVehicleType WHERE name=@name", dbcon.connect()))
+                {
+                    command.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = str;
+                    object result = command.ExecuteScalar();
+                    if (result != null && result != DBNull.Value) i = Convert.ToInt32(result);
+                }
             }
-            dbcon.close();
+            catch (Exception ex) { MessageBox.Show("Couldn't find the customer's vehicle type.\n\n" + ex.Message, title); }
+            finally { dbcon.close(); }
             return i;
         }
         #endregion method

@@ -252,7 +252,7 @@ namespace CarWashManagementSystem
             string email = txtEmail.Text.Trim();
             string phoneDigits = new string(phone.Where(Char.IsDigit).ToArray());
 
-            if (name.Length < 2 || phoneDigits.Length < 7 || phoneDigits.Length > 15 || carNumber.Length == 0 || carModel.Length == 0 || address.Length == 0 || cbVehicleType.SelectedValue == null || clbServices.CheckedItems.Count == 0)
+            if (name.Length < 2 || name.Length > 50 || phoneDigits.Length < 7 || phoneDigits.Length > 15 || phone.Length > 50 || carNumber.Length == 0 || carNumber.Length > 50 || carModel.Length == 0 || carModel.Length > 50 || address.Length == 0 || cbVehicleType.SelectedValue == null || clbServices.CheckedItems.Count == 0)
             {
                 MessageBox.Show("Enter your name, a valid phone number, car details, address, vehicle type, and select at least one wash service.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -281,7 +281,7 @@ namespace CarWashManagementSystem
                 transaction = db.connect().BeginTransaction(IsolationLevel.Serializable);
                 using (SqlCommand duplicate = new SqlCommand("SELECT TOP 1 name FROM tbCustomer WITH (UPDLOCK, HOLDLOCK) WHERE carno = @carno", db.connect(), transaction))
                 {
-                    duplicate.Parameters.AddWithValue("@carno", carNumber);
+                    duplicate.Parameters.Add("@carno", SqlDbType.VarChar, 50).Value = carNumber;
                     object existingName = duplicate.ExecuteScalar();
                     if (existingName != null)
                     {
@@ -299,12 +299,12 @@ namespace CarWashManagementSystem
                 ServiceChoice[] selectedServices = clbServices.CheckedItems.Cast<ServiceChoice>().ToArray();
                 using (SqlCommand insert = new SqlCommand("INSERT INTO tbCustomer(vid,name,phone,carno,carmodel,address,points,email) VALUES(@vid,@name,@phone,@carno,@carmodel,@address,0,@email); SELECT CAST(SCOPE_IDENTITY() AS int);", db.connect(), transaction))
                 {
-                    insert.Parameters.AddWithValue("@vid", vehicleTypeId);
-                    insert.Parameters.AddWithValue("@name", name);
-                    insert.Parameters.AddWithValue("@phone", phone);
-                    insert.Parameters.AddWithValue("@carno", carNumber);
-                    insert.Parameters.AddWithValue("@carmodel", carModel);
-                    insert.Parameters.AddWithValue("@address", address);
+                    insert.Parameters.Add("@vid", SqlDbType.Int).Value = vehicleTypeId;
+                    insert.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = name;
+                    insert.Parameters.Add("@phone", SqlDbType.VarChar, 50).Value = phone;
+                    insert.Parameters.Add("@carno", SqlDbType.VarChar, 50).Value = carNumber;
+                    insert.Parameters.Add("@carmodel", SqlDbType.VarChar, 50).Value = carModel;
+                    insert.Parameters.Add("@address", SqlDbType.Text).Value = address;
                     insert.Parameters.Add("@email", SqlDbType.NVarChar, 254).Value = String.IsNullOrWhiteSpace(email) ? (object)DBNull.Value : email;
                     RegisteredCustomerId = Convert.ToInt32(insert.ExecuteScalar());
                 }
@@ -312,7 +312,7 @@ namespace CarWashManagementSystem
                 string transactionNumber = DateTime.Now.ToString("yyyyMMdd");
                 using (SqlCommand nextNumber = new SqlCommand("SELECT ISNULL(MAX(TRY_CONVERT(int, RIGHT(transno, 4))), 1000) + 1 FROM tbCash WITH (UPDLOCK, HOLDLOCK) WHERE transno LIKE @prefix", db.connect(), transaction))
                 {
-                    nextNumber.Parameters.Add("@prefix", SqlDbType.NVarChar, 30).Value = transactionNumber + "%";
+                    nextNumber.Parameters.Add("@prefix", SqlDbType.VarChar, 50).Value = transactionNumber + "%";
                     transactionNumber += Convert.ToInt32(nextNumber.ExecuteScalar()).ToString("D4");
                 }
                 foreach (ServiceChoice service in selectedServices)
@@ -321,11 +321,11 @@ namespace CarWashManagementSystem
                         "INSERT INTO tbCash(transno,cid,sid,vid,price,date,status) SELECT @transno,@cid,s.id,@vid,s.price,GETDATE(),@status FROM tbService s WHERE s.id=@sid",
                         db.connect(), transaction))
                     {
-                        addRequestedService.Parameters.Add("@transno", SqlDbType.NVarChar, 30).Value = transactionNumber;
+                        addRequestedService.Parameters.Add("@transno", SqlDbType.VarChar, 50).Value = transactionNumber;
                         addRequestedService.Parameters.Add("@cid", SqlDbType.Int).Value = RegisteredCustomerId;
                         addRequestedService.Parameters.Add("@sid", SqlDbType.Int).Value = service.Id;
                         addRequestedService.Parameters.Add("@vid", SqlDbType.Int).Value = vehicleTypeId;
-                        addRequestedService.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Pending";
+                        addRequestedService.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Pending";
                         if (addRequestedService.ExecuteNonQuery() != 1)
                             throw new InvalidOperationException("One of the selected wash services is no longer available.");
                     }

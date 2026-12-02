@@ -123,7 +123,7 @@ namespace CarWashManagementSystem
             AddLabel(label, labelX, y + 5);
             input.Location = new Point(inputX, y);
             input.Size = new Size(width, 30);
-            input.MaxLength = label == "Password" || label == "Confirm password" ? 128 : 100;
+            input.MaxLength = label == "Password" || label == "Confirm password" ? 50 : (label == "Address" ? 500 : 50);
             Controls.Add(input);
         }
 
@@ -138,7 +138,7 @@ namespace CarWashManagementSystem
             string phone = txtPhone.Text.Trim();
             string address = txtAddress.Text.Trim();
 
-            if (name.Length < 2 || phone.Length == 0 || address.Length == 0)
+            if (name.Length < 2 || name.Length > 50 || phone.Length == 0 || phone.Length > 50 || address.Length == 0)
             {
                 MessageBox.Show("Enter your name, phone number, and address.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -148,9 +148,9 @@ namespace CarWashManagementSystem
                 MessageBox.Show("You must be at least 18 years old to create an account.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            if (txtPassword.Text.Length < 6)
+            if (txtPassword.Text.Length < 6 || txtPassword.Text.Length > 50)
             {
-                MessageBox.Show("Choose a password with at least 6 characters.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Choose a password between 6 and 50 characters.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (!String.Equals(txtPassword.Text, txtConfirmPassword.Text, StringComparison.Ordinal))
@@ -169,9 +169,10 @@ namespace CarWashManagementSystem
                 transaction = db.connect().BeginTransaction(IsolationLevel.Serializable);
                 using (SqlCommand check = new SqlCommand("SELECT COUNT(*) FROM tbEmployer WHERE name = @name", db.connect(), transaction))
                 {
-                    check.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = name;
+                    check.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = name;
                     if (Convert.ToInt32(check.ExecuteScalar()) > 0)
                     {
+                        transaction.Rollback();
                         MessageBox.Show("An account with this name already exists. Please choose another name.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
@@ -182,16 +183,16 @@ namespace CarWashManagementSystem
 
                 using (SqlCommand insert = new SqlCommand("INSERT INTO tbEmployer(name, phone, address, dob, gender, role, salary, password) VALUES(@name, @phone, @address, @dob, @gender, @role, @salary, @password)", db.connect(), transaction))
                 {
-                    insert.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = name;
-                    insert.Parameters.Add("@phone", SqlDbType.NVarChar, 50).Value = phone;
-                    insert.Parameters.Add("@address", SqlDbType.NVarChar, 250).Value = address;
-                    insert.Parameters.Add("@dob", SqlDbType.DateTime).Value = dtBirthDate.Value.Date;
-                    insert.Parameters.Add("@gender", SqlDbType.NVarChar, 20).Value = cbGender.SelectedItem.ToString();
-                    insert.Parameters.Add("@role", SqlDbType.NVarChar, 50).Value = assignedRole;
+                    insert.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = name;
+                    insert.Parameters.Add("@phone", SqlDbType.VarChar, 50).Value = phone;
+                    insert.Parameters.Add("@address", SqlDbType.Text).Value = address;
+                    insert.Parameters.Add("@dob", SqlDbType.Date).Value = dtBirthDate.Value.Date;
+                    insert.Parameters.Add("@gender", SqlDbType.VarChar, 50).Value = cbGender.SelectedItem.ToString();
+                    insert.Parameters.Add("@role", SqlDbType.VarChar, 50).Value = assignedRole;
                     insert.Parameters.Add("@salary", SqlDbType.Decimal).Value = 0m;
                     insert.Parameters["@salary"].Precision = 18;
                     insert.Parameters["@salary"].Scale = 2;
-                    insert.Parameters.Add("@password", SqlDbType.NVarChar, 128).Value = txtPassword.Text;
+                    insert.Parameters.Add("@password", SqlDbType.VarChar, 50).Value = txtPassword.Text;
                     insert.ExecuteNonQuery();
                 }
                 transaction.Commit();

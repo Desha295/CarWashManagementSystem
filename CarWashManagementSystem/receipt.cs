@@ -14,9 +14,7 @@ namespace CarWashManagementSystem
 {
     public partial class receipt : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         string company, address;
         Cash cash;
@@ -67,8 +65,8 @@ namespace CarWashManagementSystem
                     using (SqlCommand command = new SqlCommand("SELECT s.name, c.price FROM tbCash AS c INNER JOIN tbService AS s ON c.sid=s.id WHERE c.transno = @transno AND c.status=@status", dbcon.connect()))
                     using (SqlDataAdapter da = new SqlDataAdapter(command))
                     {
-                        command.Parameters.Add("@transno", SqlDbType.NVarChar, 30).Value = cash.lblTransno.Text;
-                        command.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
+                        command.Parameters.Add("@transno", SqlDbType.VarChar, 50).Value = cash.lblTransno.Text;
+                        command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
                         da.Fill(ds.Tables["dtReceipt"]);
                     }
                 }

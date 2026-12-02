@@ -13,9 +13,7 @@ namespace CarWashManagementSystem
 {
     public partial class Service : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         public Service()
         {
@@ -57,11 +55,12 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to delete this record?", "Delete Record", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("DELETE FROM tbService WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvService.Rows[e.RowIndex].Cells[1].Value);
                         dbcon.open();
-                        cm.ExecuteNonQuery();
-                        dbcon.close();
+                        using (SqlCommand command = new SqlCommand("DELETE FROM tbService WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(dgvService.Rows[e.RowIndex].Cells[1].Value);
+                            command.ExecuteNonQuery();
+                        }
                         MessageBox.Show("Service type data has been successfully removed!", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                 }
@@ -69,6 +68,7 @@ namespace CarWashManagementSystem
                 {
                     MessageBox.Show(ex.Message, title);
                 }
+                finally { dbcon.close(); }
             }
             loadService();// to reload the service list after update the record
         }
@@ -79,15 +79,16 @@ namespace CarWashManagementSystem
             {
                 int i = 0; // to show number for service list
                 dgvService.Rows.Clear();
-                cm = new SqlCommand("SELECT * FROM tbService WHERE name LIKE @search", dbcon.connect());
-                cm.Parameters.Add("@search", SqlDbType.NVarChar, 200).Value = "%" + txtSearch.Text.Trim() + "%";
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while (dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT * FROM tbService WHERE name LIKE @search", dbcon.connect()))
                 {
-                    i++;
-                    // to add data to the datagridview from the database
-                    dgvService.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), dr[2].ToString());
+                    command.Parameters.Add("@search", SqlDbType.VarChar, 50).Value = "%" + txtSearch.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvService.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString());
+                    }
                 }
                 dbcon.close();
             }
@@ -95,6 +96,7 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
         #endregion method
 

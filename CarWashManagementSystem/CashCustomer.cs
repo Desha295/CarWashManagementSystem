@@ -13,9 +13,7 @@ namespace CarWashManagementSystem
 {
     public partial class CashCustomer : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         Cash cash;
         private readonly Button btnNewCustomer = new Button();
@@ -141,7 +139,7 @@ namespace CarWashManagementSystem
                     "SELECT TOP 1 transno FROM tbCash WHERE cid=@cid AND status=@status ORDER BY date, transno", dbcon.connect()))
                 {
                     command.Parameters.Add("@cid", SqlDbType.Int).Value = customerId;
-                    command.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Pending";
+                    command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Pending";
                     object existingRequest = command.ExecuteScalar();
                     if (existingRequest != null && existingRequest != DBNull.Value)
                         cash.lblTransno.Text = Convert.ToString(existingRequest);
@@ -165,15 +163,15 @@ namespace CarWashManagementSystem
                 int i = 0;
                 dgvCustomer.Rows.Clear();
                 dbcon.open();
-                using (cm = new SqlCommand("SELECT * FROM tbCustomer WHERE CONCAT(name,phone,address) LIKE @search ORDER BY name", dbcon.connect()))
+                using (SqlCommand command = new SqlCommand("SELECT * FROM tbCustomer WHERE CONCAT(name,phone,address) LIKE @search ORDER BY name", dbcon.connect()))
                 {
-                    cm.Parameters.Add("@search", SqlDbType.NVarChar, 250).Value = "%" + textSearch.Text.Trim() + "%";
-                    using (dr = cm.ExecuteReader())
+                    command.Parameters.Add("@search", SqlDbType.VarChar, 250).Value = "%" + textSearch.Text.Trim() + "%";
+                    using (SqlDataReader reader = command.ExecuteReader())
                     {
-                        while (dr.Read())
+                        while (reader.Read())
                         {
                             i++;
-                            dgvCustomer.Rows.Add(i, dr[0], dr[1], dr[2], dr[3], dr[4], dr[5], dr[6], dr[7]);
+                            dgvCustomer.Rows.Add(i, reader[0], reader[1], reader[2], reader[3], reader[4], reader[5], reader[6], reader[7]);
                         }
                     }
                 }

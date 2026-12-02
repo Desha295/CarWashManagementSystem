@@ -154,7 +154,7 @@ namespace CarWashManagementSystem
 
                 using (SqlCommand command = new SqlCommand(sql, dbcon.connect()))
                 {
-                    command.Parameters.Add("@paid", SqlDbType.NVarChar, 20).Value = "Sold";
+                    command.Parameters.Add("@paid", SqlDbType.VarChar, 50).Value = "Sold";
                     command.Parameters.Add("@delivered", SqlDbType.NVarChar, 20).Value = "Delivered";
                     command.Parameters.Add("@start", SqlDbType.DateTime).Value = today;
                     command.Parameters.Add("@end", SqlDbType.DateTime).Value = today.AddDays(1);
@@ -249,8 +249,8 @@ namespace CarWashManagementSystem
                 using (SqlCommand command = new SqlCommand(sql, dbcon.connect()))
                 {
                     command.Parameters.Add("@next", SqlDbType.NVarChar, 20).Value = nextStatus;
-                    command.Parameters.Add("@transno", SqlDbType.NVarChar, 30).Value = transactionNumber;
-                    command.Parameters.Add("@paid", SqlDbType.NVarChar, 20).Value = "Sold";
+                    command.Parameters.Add("@transno", SqlDbType.VarChar, 50).Value = transactionNumber;
+                    command.Parameters.Add("@paid", SqlDbType.VarChar, 50).Value = "Sold";
                     command.Parameters.Add("@current", SqlDbType.NVarChar, 20).Value = currentStatus;
                     if (command.ExecuteNonQuery() == 0)
                         throw new InvalidOperationException("This order changed in another session. Refresh the queue and try again.");

@@ -14,7 +14,6 @@ namespace CarWashManagementSystem
 {
     public partial class CustomerModule : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
         string title = "Car Wash Management System";
         bool check = false;
@@ -43,19 +42,13 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to register this Customer?", "Customer Registration", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("INSERT INTO tbCustomer(vid,name,phone,carno,carmodel,address,points,email)VALUES(@vid,@name,@phone,@carno,@carmodel,@address,@points,@email)", dbcon.connect());
-                        cm.Parameters.Add("@vid", SqlDbType.Int).Value = Convert.ToInt32(cbCarType.SelectedValue);
-                        cm.Parameters.AddWithValue("@name", txtName.Text);
-                        cm.Parameters.AddWithValue("@phone", txtPhone.Text);
-                        cm.Parameters.AddWithValue("@carno", txtCarNo.Text);
-                        cm.Parameters.AddWithValue("@carmodel", txtCarModel.Text);
-                        cm.Parameters.AddWithValue("@address", txtAddress.Text);
-                        cm.Parameters.Add("@points", SqlDbType.Int).Value = Convert.ToInt32(udPoints.Value);
-                        cm.Parameters.Add("@email", SqlDbType.NVarChar, 254).Value = String.IsNullOrWhiteSpace(txtEmail.Text) ? (object)DBNull.Value : txtEmail.Text.Trim();
-
-                        dbcon.open();// to open connection
-                        cm.ExecuteNonQuery();
-                        dbcon.close();// to close connection
+                        dbcon.open();
+                        using (SqlCommand command = new SqlCommand("INSERT INTO tbCustomer(vid,name,phone,carno,carmodel,address,points,email) VALUES(@vid,@name,@phone,@carno,@carmodel,@address,@points,@email)", dbcon.connect()))
+                        {
+                            AddCustomerParameters(command);
+                            command.ExecuteNonQuery();
+                        }
+                        dbcon.close();
                         MessageBox.Show("Customer has been successfully registered!", title);
                         check = false;
                         Clear();//to clear data field, after data inserted into the database                        
@@ -66,9 +59,9 @@ namespace CarWashManagementSystem
             }
             catch (Exception ex)
             {
-
-                MessageBox.Show(ex.Message, title);
+                MessageBox.Show("Couldn't save customer information.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
         }
 
         private void btnUpdate_Click(object sender, EventArgs e)
@@ -80,20 +73,14 @@ namespace CarWashManagementSystem
                 {
                     if (MessageBox.Show("Are you sure you want to edit this Customer?", "Customer Editing", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        cm = new SqlCommand("UPDATE tbCustomer SET vid=@vid, name=@name, phone=@phone, carno=@carno, carmodel=@carmodel, address=@address, points=@points, email=@email WHERE id=@id", dbcon.connect());
-                        cm.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblCid.Text);
-                        cm.Parameters.Add("@vid", SqlDbType.Int).Value = Convert.ToInt32(cbCarType.SelectedValue);
-                        cm.Parameters.AddWithValue("@name", txtName.Text);
-                        cm.Parameters.AddWithValue("@phone", txtPhone.Text);
-                        cm.Parameters.AddWithValue("@carno", txtCarNo.Text);
-                        cm.Parameters.AddWithValue("@carmodel", txtCarModel.Text);
-                        cm.Parameters.AddWithValue("@address", txtAddress.Text);
-                        cm.Parameters.Add("@points", SqlDbType.Int).Value = Convert.ToInt32(udPoints.Value);
-                        cm.Parameters.Add("@email", SqlDbType.NVarChar, 254).Value = String.IsNullOrWhiteSpace(txtEmail.Text) ? (object)DBNull.Value : txtEmail.Text.Trim();
-
-                        dbcon.open();// to open connection
-                        cm.ExecuteNonQuery();
-                        dbcon.close();// to close connection
+                        dbcon.open();
+                        using (SqlCommand command = new SqlCommand("UPDATE tbCustomer SET vid=@vid,name=@name,phone=@phone,carno=@carno,carmodel=@carmodel,address=@address,points=@points,email=@email WHERE id=@id", dbcon.connect()))
+                        {
+                            command.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(lblCid.Text);
+                            AddCustomerParameters(command);
+                            if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("The customer record was not found. Reload the list and try again.");
+                        }
+                        dbcon.close();
                         MessageBox.Show("Customer has been successfully Edited!", title);                                              
                         this.Dispose();
                     }
@@ -101,9 +88,9 @@ namespace CarWashManagementSystem
             }
             catch (Exception ex)
             {
-
-                MessageBox.Show(ex.Message, title);
+                MessageBox.Show("Couldn't update customer information.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
         }
         private void btnCancel_Click(object sender, EventArgs e)
         {
@@ -123,6 +110,18 @@ namespace CarWashManagementSystem
         }
 
         #region method
+        private void AddCustomerParameters(SqlCommand command)
+        {
+            command.Parameters.Add("@vid", SqlDbType.Int).Value = Convert.ToInt32(cbCarType.SelectedValue);
+            command.Parameters.Add("@name", SqlDbType.VarChar, 50).Value = txtName.Text.Trim();
+            command.Parameters.Add("@phone", SqlDbType.VarChar, 50).Value = txtPhone.Text.Trim();
+            command.Parameters.Add("@carno", SqlDbType.VarChar, 50).Value = txtCarNo.Text.Trim();
+            command.Parameters.Add("@carmodel", SqlDbType.VarChar, 50).Value = txtCarModel.Text.Trim();
+            command.Parameters.Add("@address", SqlDbType.Text).Value = txtAddress.Text.Trim();
+            command.Parameters.Add("@points", SqlDbType.Int).Value = Convert.ToInt32(udPoints.Value);
+            command.Parameters.Add("@email", SqlDbType.NVarChar, 254).Value = String.IsNullOrWhiteSpace(txtEmail.Text) ? (object)DBNull.Value : txtEmail.Text.Trim();
+        }
+
         // to create a function vehicle type for return data table of vehicle type
         public DataTable vehicleType()
         {
@@ -137,6 +136,7 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show("Couldn't load vehicle types.\n\n" + ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally { dbcon.close(); }
             return dataTable;
         }
 
@@ -165,6 +165,11 @@ namespace CarWashManagementSystem
             {
                 MessageBox.Show("Required data Field!", "Warning");
                 return; // return to the data field and form
+            }
+            if (txtName.Text.Trim().Length > 50 || txtPhone.Text.Trim().Length > 50 || txtCarNo.Text.Trim().Length > 50 || txtCarModel.Text.Trim().Length > 50)
+            {
+                MessageBox.Show("Name, phone, car number, and car model must each be 50 characters or fewer.", "Warning");
+                return;
             }
 
             string email = txtEmail.Text.Trim();

@@ -14,7 +14,6 @@ namespace CarWashManagementSystem
 {
     public partial class SettlePayment : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();        
         string title = "Car Wash Management System";
         Cash cash;
@@ -133,13 +132,13 @@ namespace CarWashManagementSystem
                 {
                     using (SqlCommand updateSale = new SqlCommand("UPDATE tbCash SET status=@status,price=@price WHERE id=@id AND status=@pending", dbcon.connect(), transaction))
                     {
-                        updateSale.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
+                        updateSale.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
                         SqlParameter priceParameter = updateSale.Parameters.Add("@price", SqlDbType.Decimal);
                         priceParameter.Precision = 18;
                         priceParameter.Scale = 2;
                         priceParameter.Value = Convert.ToDecimal(row.Cells[9].Value, CultureInfo.CurrentCulture);
                         updateSale.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(row.Cells[1].Value);
-                        updateSale.Parameters.Add("@pending", SqlDbType.NVarChar, 20).Value = "Pending";
+                        updateSale.Parameters.Add("@pending", SqlDbType.VarChar, 50).Value = "Pending";
                         if (updateSale.ExecuteNonQuery() != 1)
                             throw new InvalidOperationException("One of the services is no longer pending. Reload the transaction and try again.");
                     }
@@ -148,7 +147,8 @@ namespace CarWashManagementSystem
                 using (SqlCommand addPoint = new SqlCommand("UPDATE tbCustomer SET points = ISNULL(points, 0) + 1 WHERE id=@id", dbcon.connect(), transaction))
                 {
                     addPoint.Parameters.Add("@id", SqlDbType.Int).Value = cash.customerId;
-                    addPoint.ExecuteNonQuery();
+                    if (addPoint.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException("The customer record was not found, so the reward point could not be saved.");
                 }
                 transaction.Commit();
             }

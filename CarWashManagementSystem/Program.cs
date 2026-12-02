@@ -20,10 +20,11 @@ namespace CarWashManagementSystem
             {
                 DatabaseInitializer.EnsureWashWorkflowColumns();
                 DatabaseInitializer.EnsureCustomerEmailColumn();
+                DatabaseInitializer.EnsureCompanyPrimaryKey();
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show("The database could not be prepared for the wash workflow.\n\n" + ex.Message,
+                MessageBox.Show("The database schema could not be prepared.\n\n" + ex.Message,
                     "Car Wash Management System", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

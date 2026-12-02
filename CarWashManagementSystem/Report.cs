@@ -13,9 +13,7 @@ namespace CarWashManagementSystem
 {
     public partial class Report : Form
     {
-        SqlCommand cm = new SqlCommand();
         dbConnect dbcon = new dbConnect();
-        SqlDataReader dr;
         string title = "Car Wash Management System";
         public Report()
         {
@@ -41,29 +39,29 @@ namespace CarWashManagementSystem
         // to load top selling 
         public void loadTopSelling()
         {
+            if (!ValidateDateRange(dtFromTopSelling.Value, dtToTopSelling.Value)) return;
             try
             {
                 int i = 0;
                 dgvTopSelling.Rows.Clear();
-                cm = new SqlCommand("SELECT TOP 10 se.name,count(ca.sid) AS qty, ISNULL(SUM(ca.price),0) AS total FROM tbCash AS ca JOIN tbService AS se ON ca.sid=se.id WHERE ca.date >= @from AND ca.date < @to AND ca.status = @status " +
-                    "GROUP BY se.name ORDER BY qty DESC",dbcon.connect());
-                cm.Parameters.Add("@from", SqlDbType.DateTime).Value = dtFromTopSelling.Value.Date;
-                cm.Parameters.Add("@to", SqlDbType.DateTime).Value = dtToTopSelling.Value.Date.AddDays(1);
-                cm.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while(dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT TOP 10 se.name,count(ca.sid) AS qty, ISNULL(SUM(ca.price),0) AS total FROM tbCash AS ca JOIN tbService AS se ON ca.sid=se.id WHERE ca.date >= @from AND ca.date < @to AND ca.status = @status GROUP BY se.name ORDER BY qty DESC", dbcon.connect()))
                 {
-                    i++;
-                    dgvTopSelling.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), dr[2].ToString());
+                    AddDateRange(command, dtFromTopSelling.Value, dtToTopSelling.Value);
+                    command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvTopSelling.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString());
+                    }
                 }
-                dr.Close();
-                dbcon.close();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
         #endregion TopSelling
 
@@ -82,31 +80,32 @@ namespace CarWashManagementSystem
         public void loadRevenus()
         {
             // select query revenus data from the database
+            if (!ValidateDateRange(dtFromRevenud.Value, dtToRevenus.Value)) return;
             try
             {
                 int i = 0;
                 dgvRevenus.Rows.Clear();
                 double total = 0;
-                cm = new SqlCommand("SELECT CAST(date AS date),ISNULL(sum(price),0) AS total FROM tbCash WHERE date >= @from AND date < @to AND status = @status GROUP BY CAST(date AS date)", dbcon.connect());
-                cm.Parameters.Add("@from", SqlDbType.DateTime).Value = dtFromRevenud.Value.Date;
-                cm.Parameters.Add("@to", SqlDbType.DateTime).Value = dtToRevenus.Value.Date.AddDays(1);
-                cm.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while(dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT CAST(date AS date),ISNULL(sum(price),0) AS total FROM tbCash WHERE date >= @from AND date < @to AND status = @status GROUP BY CAST(date AS date)", dbcon.connect()))
                 {
-                    i++;
-                    dgvRevenus.Rows.Add(i,DateTime.Parse(dr[0].ToString()).ToShortDateString(), dr[1].ToString());
-                    total += double.Parse(dr[1].ToString());
+                    AddDateRange(command, dtFromRevenud.Value, dtToRevenus.Value);
+                    command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvRevenus.Rows.Add(i, DateTime.Parse(reader[0].ToString()).ToShortDateString(), reader[1].ToString());
+                        total += Convert.ToDouble(reader[1]);
+                    }
                 }
                 lblRevenus.Text = total.ToString("#,##0.00");
-                dr.Close();
-                dbcon.close();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
         #endregion Revenus
 
@@ -125,32 +124,32 @@ namespace CarWashManagementSystem
 
         public void loadCostofGood()
         {
+            if (!ValidateDateRange(dtFromCoG.Value, dtToCoG.Value)) return;
             try
             {
                 int i = 0; // to show number for cost of good sole
                 dgvCostofGood.Rows.Clear();
                 double total = 0;
-                cm = new SqlCommand("SELECT costname,cost,date FROM tbCostofGood WHERE date >= @from AND date < @to", dbcon.connect());
-                cm.Parameters.Add("@from", SqlDbType.DateTime).Value = dtFromCoG.Value.Date;
-                cm.Parameters.Add("@to", SqlDbType.DateTime).Value = dtToCoG.Value.Date.AddDays(1);
                 dbcon.open();
-                dr = cm.ExecuteReader();
-                while (dr.Read())
+                using (SqlCommand command = new SqlCommand("SELECT costname,cost,date FROM tbCostofGood WHERE date >= @from AND date < @to", dbcon.connect()))
                 {
-                    i++;
-                    // to add data to the datagridview from the database
-                    dgvCostofGood.Rows.Add(i, dr[0].ToString(), dr[1].ToString(), DateTime.Parse(dr[2].ToString()).ToShortDateString());
-                    total += double.Parse(dr[1].ToString());
+                    AddDateRange(command, dtFromCoG.Value, dtToCoG.Value);
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    while (reader.Read())
+                    {
+                        i++;
+                        dgvCostofGood.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), DateTime.Parse(reader[2].ToString()).ToShortDateString());
+                        total += Convert.ToDouble(reader[1]);
+                    }
                 }
                 lblCoG.Text = total.ToString("#,##0.00");
-                dr.Close();
-                dbcon.close();
 
             }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, title);
             }
+            finally { dbcon.close(); }
         }
         #endregion CostofGood
 
@@ -167,6 +166,7 @@ namespace CarWashManagementSystem
         }
         public void loadGrossProfit()
         {
+            if (!ValidateDateRange(dtFromGP.Value, dtToGP.Value)) return;
             txtRevenus.Text = extractData("SELECT ISNULL(SUM(price),0) FROM tbCash WHERE date >= @from AND date < @to AND status=@status", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), true).ToString("#,##0.00");
             txtCoG.Text = extractData("SELECT ISNULL(SUM(cost),0) FROM tbCostofGood WHERE date >= @from AND date < @to", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), false).ToString("#,##0.00");
             txtGrossProfit.Text = (double.Parse(txtRevenus.Text) - double.Parse(txtCoG.Text)).ToString("#,##0.00");
@@ -184,14 +184,27 @@ namespace CarWashManagementSystem
                 dbcon.open();
                 using (SqlCommand command = new SqlCommand(sql, dbcon.connect()))
                 {
-                    command.Parameters.Add("@from", SqlDbType.DateTime).Value = from;
-                    command.Parameters.Add("@to", SqlDbType.DateTime).Value = to;
-                    if (soldOnly) command.Parameters.Add("@status", SqlDbType.NVarChar, 20).Value = "Sold";
+                    command.Parameters.Add("@from", SqlDbType.Date).Value = from.Date;
+                    command.Parameters.Add("@to", SqlDbType.Date).Value = to.Date;
+                    if (soldOnly) command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
                     return Convert.ToDouble(command.ExecuteScalar());
                 }
             }
             catch (Exception ex) { MessageBox.Show("Couldn't calculate the report.\n\n" + ex.Message, title); return 0; }
             finally { dbcon.close(); }
+        }
+
+        private static void AddDateRange(SqlCommand command, DateTime from, DateTime to)
+        {
+            command.Parameters.Add("@from", SqlDbType.Date).Value = from.Date;
+            command.Parameters.Add("@to", SqlDbType.Date).Value = to.Date.AddDays(1);
+        }
+
+        private bool ValidateDateRange(DateTime from, DateTime to)
+        {
+            if (from.Date <= to.Date) return true;
+            MessageBox.Show("The start date must be on or before the end date.", title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
         }
         #endregion GrossProfit
     }

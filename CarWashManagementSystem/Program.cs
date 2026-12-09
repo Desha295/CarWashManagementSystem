@@ -27,6 +27,7 @@ namespace CarWashManagementSystem
                 return;
             }
             Application.Idle += UiTheme.StyleOpenForms;
+            Application.ApplicationExit += (sender, e) => NetworkRuntime.Shutdown();
             Application.Run(new Splash());
         }
     }

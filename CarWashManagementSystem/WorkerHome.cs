@@ -2,8 +2,12 @@ using System;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using System.Drawing;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using System.Windows.Forms;
 using System.Threading.Tasks;
+using System.Threading;
 
 namespace CarWashManagementSystem
 {
@@ -14,9 +18,15 @@ namespace CarWashManagementSystem
         private readonly Label lblEmailStatus = new Label();
         private readonly Button btnAdvance = new Button();
         private readonly Button btnRefresh = new Button();
-        private readonly Timer refreshTimer = new Timer();
+        private readonly Button btnExport = new Button();
+        private readonly Button btnCancelExport = new Button();
+        private readonly ProgressBar exportProgress = new ProgressBar();
+        private readonly Label lblExportStatus = new Label();
+        private readonly System.Windows.Forms.Timer refreshTimer = new System.Windows.Forms.Timer();
         private readonly dbConnect dbcon = new dbConnect();
         private bool isLoading;
+        private bool closingAfterExport;
+        private CancellationTokenSource exportCancellation;
 
         public WorkerHome()
         {
@@ -82,13 +92,19 @@ namespace CarWashManagementSystem
             grid.Columns["WashStatus"].FillWeight = 95;
             grid.SelectionChanged += grid_SelectionChanged;
 
-            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 82, BackColor = Color.White };
+            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 112, BackColor = Color.White };
             lblStatus.AutoSize = true;
             lblStatus.Location = new Point(28, 8);
             lblStatus.ForeColor = Color.FromArgb(90, 105, 115);
             lblEmailStatus.AutoSize = true;
-            lblEmailStatus.Location = new Point(28, 43);
+            lblEmailStatus.Location = new Point(28, 38);
             lblEmailStatus.ForeColor = Color.FromArgb(90, 105, 115);
+            exportProgress.Location = new Point(28, 71);
+            exportProgress.Size = new Size(220, 15);
+            exportProgress.Visible = false;
+            lblExportStatus.AutoSize = true;
+            lblExportStatus.Location = new Point(258, 70);
+            lblExportStatus.ForeColor = Color.FromArgb(90, 105, 115);
 
             btnAdvance.Text = "Select an order";
             btnAdvance.Size = new Size(180, 38);
@@ -107,15 +123,38 @@ namespace CarWashManagementSystem
             btnRefresh.FlatAppearance.BorderSize = 0;
             btnRefresh.Click += (sender, e) => LoadQueue();
 
+            btnExport.Text = "Export queue";
+            btnExport.Size = new Size(120, 38);
+            btnExport.BackColor = Color.FromArgb(231, 237, 241);
+            btnExport.ForeColor = Color.FromArgb(26, 43, 64);
+            btnExport.FlatStyle = FlatStyle.Flat;
+            btnExport.FlatAppearance.BorderSize = 0;
+            btnExport.Click += async (sender, e) => await ExportQueueAsync();
+
+            btnCancelExport.Text = "Cancel";
+            btnCancelExport.Size = new Size(85, 38);
+            btnCancelExport.Enabled = false;
+            btnCancelExport.BackColor = Color.FromArgb(231, 237, 241);
+            btnCancelExport.ForeColor = Color.FromArgb(26, 43, 64);
+            btnCancelExport.FlatStyle = FlatStyle.Flat;
+            btnCancelExport.FlatAppearance.BorderSize = 0;
+            btnCancelExport.Click += (sender, e) => { if (exportCancellation != null) exportCancellation.Cancel(); };
+
             footer.Resize += (sender, e) =>
             {
                 btnRefresh.Location = new Point(footer.Width - btnRefresh.Width - 24, 12);
                 btnAdvance.Location = new Point(footer.Width - btnRefresh.Width - btnAdvance.Width - 36, 12);
+                btnExport.Location = new Point(footer.Width - btnRefresh.Width - btnAdvance.Width - btnExport.Width - 48, 12);
+                btnCancelExport.Location = new Point(footer.Width - btnRefresh.Width - btnAdvance.Width - btnExport.Width - btnCancelExport.Width - 60, 12);
             };
             footer.Controls.Add(lblStatus);
             footer.Controls.Add(lblEmailStatus);
+            footer.Controls.Add(exportProgress);
+            footer.Controls.Add(lblExportStatus);
             footer.Controls.Add(btnAdvance);
             footer.Controls.Add(btnRefresh);
+            footer.Controls.Add(btnExport);
+            footer.Controls.Add(btnCancelExport);
 
             Controls.Add(grid);
             Controls.Add(footer);
@@ -125,7 +164,20 @@ namespace CarWashManagementSystem
             refreshTimer.Interval = 30000;
             refreshTimer.Tick += (sender, e) => LoadQueue();
             refreshTimer.Start();
-            FormClosed += (sender, e) => refreshTimer.Stop();
+            FormClosed += (sender, e) =>
+            {
+                refreshTimer.Stop();
+            };
+            FormClosing += (sender, e) =>
+            {
+                if (exportCancellation != null)
+                {
+                    e.Cancel = true;
+                    closingAfterExport = true;
+                    lblExportStatus.Text = "Cancelling export before closing...";
+                    exportCancellation.Cancel();
+                }
+            };
         }
 
         private void LoadQueue()
@@ -255,6 +307,15 @@ namespace CarWashManagementSystem
                     if (command.ExecuteNonQuery() == 0)
                         throw new InvalidOperationException("This order changed in another session. Refresh the queue and try again.");
                 }
+                Task.Run(async () =>
+                {
+                    try { await NetworkRuntime.BroadcastOrderUpdateAsync(transactionNumber, nextStatus, car); }
+                    catch (Exception ex)
+                    {
+                        if (!IsDisposed && IsHandleCreated)
+                            BeginInvoke((Action)(() => lblStatus.Text = "Order updated; network notification failed: " + ex.Message));
+                    }
+                });
                 if (nextStatus == "Ready")
                 {
                     lblStatus.Text = "Order ready. Sending WhatsApp notification...";
@@ -283,6 +344,86 @@ namespace CarWashManagementSystem
             finally
             {
                 dbcon.close();
+            }
+        }
+
+        private async Task ExportQueueAsync()
+        {
+            if (exportCancellation != null) return;
+            if (grid.Rows.Count == 0)
+            {
+                MessageBox.Show("There are no active orders to export.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Export active wash queue";
+                dialog.Filter = "CSV files (*.csv)|*.csv";
+                dialog.FileName = "WashQueue_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv";
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                List<string[]> rows = new List<string[]>();
+                foreach (DataGridViewRow row in grid.Rows)
+                {
+                    string[] values = new string[7];
+                    string[] columns = { "Transaction", "Customer", "Car", "VehicleType", "Services", "Added", "WashStatus" };
+                    for (int i = 0; i < columns.Length; i++)
+                        values[i] = Convert.ToString(row.Cells[columns[i]].Value) ?? String.Empty;
+                    rows.Add(values);
+                }
+
+                exportCancellation = new CancellationTokenSource();
+                CancellationToken token = exportCancellation.Token;
+                IProgress<int> progress = new Progress<int>(value =>
+                {
+                    exportProgress.Value = Math.Max(exportProgress.Minimum, Math.Min(exportProgress.Maximum, value));
+                    lblExportStatus.Text = "Exporting queue: " + value + "%";
+                });
+                exportProgress.Value = 0;
+                exportProgress.Visible = true;
+                lblExportStatus.Text = "Exporting queue...";
+                btnExport.Enabled = false;
+                btnCancelExport.Enabled = true;
+
+                try
+                {
+                    await Task.Run(async () =>
+                    {
+                        using (StreamWriter writer = new StreamWriter(dialog.FileName, false, new UTF8Encoding(true)))
+                        {
+                            await writer.WriteLineAsync("Order,Customer,Car,Vehicle type,Services,Added,Wash status");
+                            for (int i = 0; i < rows.Count; i++)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                string[] escaped = new string[rows[i].Length];
+                                for (int field = 0; field < rows[i].Length; field++)
+                                    escaped[field] = "\"" + rows[i][field].Replace("\"", "\"\"") + "\"";
+                                await writer.WriteLineAsync(String.Join(",", escaped));
+                                progress.Report((i + 1) * 100 / rows.Count);
+                            }
+                        }
+                    }, token);
+                    lblExportStatus.Text = "Export completed: " + rows.Count + " order(s).";
+                }
+                catch (OperationCanceledException)
+                {
+                    lblExportStatus.Text = "Export cancelled.";
+                }
+                catch (Exception ex)
+                {
+                    lblExportStatus.Text = "Export failed: " + ex.Message;
+                }
+                finally
+                {
+                    exportProgress.Visible = false;
+                    btnExport.Enabled = true;
+                    btnCancelExport.Enabled = false;
+                    exportCancellation.Dispose();
+                    exportCancellation = null;
+                    if (closingAfterExport && !IsDisposed && IsHandleCreated)
+                        BeginInvoke((Action)Close);
+                }
             }
         }
 

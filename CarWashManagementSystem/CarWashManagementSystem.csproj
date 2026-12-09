@@ -148,6 +148,9 @@
     <Compile Include="ManageVehicleType.Designer.cs">
       <DependentUpon>ManageVehicleType.cs</DependentUpon>
     </Compile>
+    <Compile Include="NetworkCenter.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Registration.cs">
       <SubType>Form</SubType>

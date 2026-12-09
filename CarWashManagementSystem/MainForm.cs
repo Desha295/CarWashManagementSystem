@@ -46,6 +46,13 @@ namespace CarWashManagementSystem
             openChildForm(currentRole == "Worker" ? (Form)new WorkerHome() : new Dashboard());
         }
 
+        private void btnNetwork_Click(object sender, EventArgs e)
+        {
+            panelSlide.Height = btnNetwork.Height;
+            panelSlide.Top = btnNetwork.Top;
+            openChildForm(new NetworkCenter());
+        }
+
         private void btnEmployer_Click(object sender, EventArgs e)
         {
             if (!RequireRole("Manager")) return;
@@ -142,7 +149,7 @@ namespace CarWashManagementSystem
             label1.ForeColor = Color.White;
             label1.Location = new Point(20, 55);
             pictureBox1.Visible = false;
-            foreach (Button button in new[] { btnLogout, btnSetting, btnReport, btncash, btnService, btnCustomer, btnEmployer, btnDashboard })
+            foreach (Button button in new[] { btnLogout, btnSetting, btnReport, btncash, btnService, btnCustomer, btnEmployer, btnDashboard, btnNetwork })
             {
                 button.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
                 button.ForeColor = Color.White;
@@ -152,6 +159,7 @@ namespace CarWashManagementSystem
             btnSetting.Visible = isManager;
             btnDashboard.Visible = isManager || isSupervisor || isWorker;
             btnDashboard.Text = isWorker ? " Work Queue" : " Dashboard";
+            btnNetwork.Visible = true;
             btnCustomer.Visible = isManager || isSupervisor;
             btnService.Visible = isManager || isSupervisor;
             btnReport.Visible = isManager || isSupervisor;

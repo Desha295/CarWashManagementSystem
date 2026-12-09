@@ -41,6 +41,7 @@ namespace CarWashManagementSystem
             this.btnCustomer = new System.Windows.Forms.Button();
             this.btnEmployer = new System.Windows.Forms.Button();
             this.btnDashboard = new System.Windows.Forms.Button();
+            this.btnNetwork = new System.Windows.Forms.Button();
             this.panel4 = new System.Windows.Forms.Panel();
             this.label1 = new System.Windows.Forms.Label();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
@@ -107,6 +108,7 @@ namespace CarWashManagementSystem
             this.panel2.Controls.Add(this.btnCustomer);
             this.panel2.Controls.Add(this.btnEmployer);
             this.panel2.Controls.Add(this.btnDashboard);
+            this.panel2.Controls.Add(this.btnNetwork);
             this.panel2.Controls.Add(this.panel4);
             this.panel2.Dock = System.Windows.Forms.DockStyle.Left;
             this.panel2.Location = new System.Drawing.Point(10, 0);
@@ -243,6 +245,20 @@ namespace CarWashManagementSystem
             this.btnDashboard.UseVisualStyleBackColor = true;
             this.btnDashboard.Click += new System.EventHandler(this.btnDashboard_Click);
             // 
+            // btnNetwork
+            //
+            this.btnNetwork.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnNetwork.FlatAppearance.BorderSize = 0;
+            this.btnNetwork.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNetwork.Location = new System.Drawing.Point(0, 192);
+            this.btnNetwork.Name = "btnNetwork";
+            this.btnNetwork.Size = new System.Drawing.Size(190, 45);
+            this.btnNetwork.TabIndex = 11;
+            this.btnNetwork.Text = " Network Center";
+            this.btnNetwork.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnNetwork.UseVisualStyleBackColor = true;
+            this.btnNetwork.Click += new System.EventHandler(this.btnNetwork_Click);
+            //
             // panel4
             // 
             this.panel4.Controls.Add(this.label1);
@@ -526,6 +542,7 @@ namespace CarWashManagementSystem
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.Panel panel2;
         private System.Windows.Forms.Button btnDashboard;
+        private System.Windows.Forms.Button btnNetwork;
         private System.Windows.Forms.Panel panel4;
         private System.Windows.Forms.Button btnSetting;
         private System.Windows.Forms.Button btnReport;

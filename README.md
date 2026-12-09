@@ -47,6 +47,14 @@ Customer registration on the login screen creates a **customer/car wash record**
 
 The application database name is `CarWashManagementSystemDb`. It is intentionally distinct from the old MDF database name so the app will not silently attach or use an old Debug/Release file copy. Existing local `DBCarWash.mdf`/`.ldf` files are not used by this portable setup and are excluded from Git; this repository relies on the SQL scripts instead.
 
+## Network Center (TCP)
+
+The **Network Center** entry in the left navigation contains both the TCP server controls and a TCP client. On the station that will host notifications, enter port `5055` and select **Start server**. On each other station, enter the host computer's LAN IPv4 address and the same port, then select **Connect client**. `127.0.0.1` is only for connecting to a server on the same computer. Allow the application through Windows Firewall for private networks when prompted.
+
+When a worker advances a paid order's wash status, the running server broadcasts a UTF-8, newline-framed `ORDER|order|status|car` notification to connected clients. The Network Center also supports client messages which the server logs and broadcasts to all connected clients; it shows connection counts, connection activity, communication, and errors. Multiple clients are handled independently, and stopping the server closes its active client connections. Closing the Network Center window leaves a started server running while you use other parts of the app; exiting the application stops the server and releases active connections. The server can be restarted and clients can reconnect from the Network Center. The server and client are parts of the main application, not separate projects.
+
+The Work Queue's **Export queue** action writes the currently loaded active orders to CSV on a background task, reports row-based progress, and supports cooperative cancellation. Customer phone and email columns are excluded from the export.
+
 ## Troubleshooting
 
 - **LocalDB connection or database creation fails:** install SQL Server Express LocalDB, then check that the current Windows account can start the `MSSQLLocalDB` instance. LocalDB starts on demand for the current user. See Microsoft's [LocalDB overview and troubleshooting guide](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb).

@@ -1,125 +1,110 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using Microsoft.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
 
 namespace CarWashManagementSystem
 {
     public partial class Report : Form
     {
-        dbConnect dbcon = new dbConnect();
-        string title = "Car Wash Management System";
+        private readonly dbConnect dbcon = new dbConnect();
+        private readonly string title = "Car Wash Management System";
+        private readonly ReportChartControl topSellingChart = new ReportChartControl("Top services by sales");
+        private readonly ReportChartControl revenueChart = new ReportChartControl("Daily revenue");
+        private readonly ReportChartControl expenseChart = new ReportChartControl("Expenses by item");
+
         public Report()
         {
             InitializeComponent();
+            ConfigureBoundGrids();
+            AddChart(tabPage1, topSellingChart, dgvTopSelling);
+            AddChart(tabPage2, revenueChart, dgvRevenus);
+            AddChart(tabPage3, expenseChart, dgvCostofGood);
             loadTopSelling();
             loadRevenus();
             loadCostofGood();
             loadGrossProfit();
         }
 
-        #region TopSelling
-        
-        private void dtFromTopSelling_ValueChanged(object sender, EventArgs e)
+        private static void AddChart(TabPage page, ReportChartControl chart, DataGridView grid)
         {
-            loadTopSelling();
+            chart.Dock = DockStyle.Bottom;
+            chart.Height = 155;
+            page.Controls.Add(chart);
+            page.Controls.SetChildIndex(chart, 0);
+            page.Controls.SetChildIndex(grid, 1);
         }
 
-        private void dtToTopSelling_ValueChanged(object sender, EventArgs e)
+        private void ConfigureBoundGrids()
         {
-            loadTopSelling();
+            BindColumns(dgvTopSelling, "No", "ServiceName", "Quantity", "Total");
+            BindColumns(dgvRevenus, "No", "SaleDate", "Total");
+            BindColumns(dgvCostofGood, "No", "Description", "Cost", "ExpenseDate");
         }
 
-        // to load top selling 
+        private static void BindColumns(DataGridView grid, params string[] properties)
+        {
+            grid.AutoGenerateColumns = false;
+            for (int i = 0; i < grid.Columns.Count && i < properties.Length; i++)
+                grid.Columns[i].DataPropertyName = properties[i];
+        }
+
+        private void dtFromTopSelling_ValueChanged(object sender, EventArgs e) { loadTopSelling(); }
+        private void dtToTopSelling_ValueChanged(object sender, EventArgs e) { loadTopSelling(); }
+        private void dtFromRevenud_ValueChanged(object sender, EventArgs e) { loadRevenus(); }
+        private void dtToRevenus_ValueChanged(object sender, EventArgs e) { loadRevenus(); }
+        private void dtFromCoG_ValueChanged(object sender, EventArgs e) { loadCostofGood(); }
+        private void dtToCoG_ValueChanged(object sender, EventArgs e) { loadCostofGood(); }
+        private void dtFromGP_ValueChanged(object sender, EventArgs e) { loadGrossProfit(); }
+        private void dtToGP_ValueChanged(object sender, EventArgs e) { loadGrossProfit(); }
+
         public void loadTopSelling()
         {
             if (!ValidateDateRange(dtFromTopSelling.Value, dtToTopSelling.Value)) return;
             try
             {
-                int i = 0;
-                dgvTopSelling.Rows.Clear();
-                dbcon.open();
-                using (SqlCommand command = new SqlCommand("SELECT TOP 10 se.name,count(ca.sid) AS qty, ISNULL(SUM(ca.price),0) AS total FROM tbCash AS ca JOIN tbService AS se ON ca.sid=se.id WHERE ca.date >= @from AND ca.date < @to AND ca.status = @status GROUP BY se.name ORDER BY qty DESC", dbcon.connect()))
+                DataTable table = new DataTable();
+                using (SqlCommand command = new SqlCommand(
+                    "SELECT TOP 10 se.name AS ServiceName, COUNT(ca.sid) AS Quantity, ISNULL(SUM(ca.price),0) AS Total FROM tbCash AS ca JOIN tbService AS se ON ca.sid=se.id WHERE ca.date >= @from AND ca.date < @to AND ca.status=@status GROUP BY se.name ORDER BY Quantity DESC", dbcon.connect()))
                 {
                     AddDateRange(command, dtFromTopSelling.Value, dtToTopSelling.Value);
                     command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
-                    using (SqlDataReader reader = command.ExecuteReader())
-                    while (reader.Read())
-                    {
-                        i++;
-                        dgvTopSelling.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), reader[2].ToString());
-                    }
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(command)) adapter.Fill(table);
                 }
+                AddRowNumbers(table);
+                dgvTopSelling.DataSource = table;
+                topSellingChart.SetData(table.AsEnumerable().Select(row =>
+                    new KeyValuePair<string, decimal>(row.Field<string>("ServiceName"), Convert.ToDecimal(row["Quantity"]))));
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, title);
-            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, title); }
             finally { dbcon.close(); }
-        }
-        #endregion TopSelling
-
-        #region Revenus
-      
-        private void dtFromRevenud_ValueChanged(object sender, EventArgs e)
-        {
-            loadRevenus();
-        }
-
-        private void dtToRevenus_ValueChanged(object sender, EventArgs e)
-        {
-            loadRevenus();
         }
 
         public void loadRevenus()
         {
-            // select query revenus data from the database
             if (!ValidateDateRange(dtFromRevenud.Value, dtToRevenus.Value)) return;
             try
             {
-                int i = 0;
-                dgvRevenus.Rows.Clear();
-                double total = 0;
-                dbcon.open();
-                using (SqlCommand command = new SqlCommand("SELECT CAST(date AS date),ISNULL(sum(price),0) AS total FROM tbCash WHERE date >= @from AND date < @to AND status = @status GROUP BY CAST(date AS date)", dbcon.connect()))
+                DataTable table = new DataTable();
+                using (SqlCommand command = new SqlCommand(
+                    "SELECT CAST(date AS date) AS SaleDate, ISNULL(SUM(price),0) AS Total FROM tbCash WHERE date >= @from AND date < @to AND status=@status GROUP BY CAST(date AS date) ORDER BY SaleDate", dbcon.connect()))
                 {
                     AddDateRange(command, dtFromRevenud.Value, dtToRevenus.Value);
                     command.Parameters.Add("@status", SqlDbType.VarChar, 50).Value = "Sold";
-                    using (SqlDataReader reader = command.ExecuteReader())
-                    while (reader.Read())
-                    {
-                        i++;
-                        dgvRevenus.Rows.Add(i, DateTime.Parse(reader[0].ToString()).ToShortDateString(), reader[1].ToString());
-                        total += Convert.ToDouble(reader[1]);
-                    }
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(command)) adapter.Fill(table);
                 }
+                AddRowNumbers(table);
+                dgvRevenus.DataSource = table;
+                decimal total = table.AsEnumerable().Sum(row => Convert.ToDecimal(row["Total"]));
                 lblRevenus.Text = total.ToString("#,##0.00");
+                revenueChart.SetData(table.AsEnumerable().Select(row =>
+                    new KeyValuePair<string, decimal>(Convert.ToDateTime(row["SaleDate"]).ToString("dd/MM"), Convert.ToDecimal(row["Total"]))));
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, title);
-            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, title); }
             finally { dbcon.close(); }
-        }
-        #endregion Revenus
-
-        #region CostofGood
-
-      
-        private void dtFromCoG_ValueChanged(object sender, EventArgs e)
-        {
-            loadCostofGood();
-        }
-
-        private void dtToCoG_ValueChanged(object sender, EventArgs e)
-        {
-            loadCostofGood();
         }
 
         public void loadCostofGood()
@@ -127,56 +112,35 @@ namespace CarWashManagementSystem
             if (!ValidateDateRange(dtFromCoG.Value, dtToCoG.Value)) return;
             try
             {
-                int i = 0; // to show number for cost of good sole
-                dgvCostofGood.Rows.Clear();
-                double total = 0;
-                dbcon.open();
-                using (SqlCommand command = new SqlCommand("SELECT costname,cost,date FROM tbCostofGood WHERE date >= @from AND date < @to", dbcon.connect()))
+                DataTable table = new DataTable();
+                using (SqlCommand command = new SqlCommand(
+                    "SELECT costname AS Description, cost AS Cost, date AS ExpenseDate FROM tbCostofGood WHERE date >= @from AND date < @to ORDER BY date DESC", dbcon.connect()))
                 {
                     AddDateRange(command, dtFromCoG.Value, dtToCoG.Value);
-                    using (SqlDataReader reader = command.ExecuteReader())
-                    while (reader.Read())
-                    {
-                        i++;
-                        dgvCostofGood.Rows.Add(i, reader[0].ToString(), reader[1].ToString(), DateTime.Parse(reader[2].ToString()).ToShortDateString());
-                        total += Convert.ToDouble(reader[1]);
-                    }
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(command)) adapter.Fill(table);
                 }
-                lblCoG.Text = total.ToString("#,##0.00");
-
+                AddRowNumbers(table);
+                dgvCostofGood.DataSource = table;
+                lblCoG.Text = table.AsEnumerable().Sum(row => Convert.ToDecimal(row["Cost"])).ToString("#,##0.00");
+                expenseChart.SetData(table.AsEnumerable().GroupBy(row => Convert.ToString(row["Description"]))
+                    .Select(group => new KeyValuePair<string, decimal>(group.Key, group.Sum(row => Convert.ToDecimal(row["Cost"]))))
+                    .OrderByDescending(item => item.Value));
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, title);
-            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, title); }
             finally { dbcon.close(); }
         }
-        #endregion CostofGood
 
-        #region GrossProfit
-      
-        private void dtFromGP_ValueChanged(object sender, EventArgs e)
-        {
-            loadGrossProfit();
-        }
-
-        private void dtToGP_ValueChanged(object sender, EventArgs e)
-        {
-            loadGrossProfit();
-        }
         public void loadGrossProfit()
         {
             if (!ValidateDateRange(dtFromGP.Value, dtToGP.Value)) return;
-            txtRevenus.Text = extractData("SELECT ISNULL(SUM(price),0) FROM tbCash WHERE date >= @from AND date < @to AND status=@status", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), true).ToString("#,##0.00");
-            txtCoG.Text = extractData("SELECT ISNULL(SUM(cost),0) FROM tbCostofGood WHERE date >= @from AND date < @to", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), false).ToString("#,##0.00");
-            txtGrossProfit.Text = (double.Parse(txtRevenus.Text) - double.Parse(txtCoG.Text)).ToString("#,##0.00");
-            if (double.Parse(txtGrossProfit.Text) < 0)
-                txtGrossProfit.ForeColor = Color.Red;
-            else
-                txtGrossProfit.ForeColor = Color.Green;
+            double revenue = extractData("SELECT ISNULL(SUM(price),0) FROM tbCash WHERE date >= @from AND date < @to AND status=@status", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), true);
+            double cost = extractData("SELECT ISNULL(SUM(cost),0) FROM tbCostofGood WHERE date >= @from AND date < @to", dtFromGP.Value.Date, dtToGP.Value.Date.AddDays(1), false);
+            txtRevenus.Text = revenue.ToString("#,##0.00");
+            txtCoG.Text = cost.ToString("#,##0.00");
+            txtGrossProfit.Text = (revenue - cost).ToString("#,##0.00");
+            txtGrossProfit.ForeColor = revenue - cost < 0 ? Color.Red : Color.Green;
         }
 
-        // now to create a function to exract data from database
         public double extractData(string sql, DateTime from, DateTime to, bool soldOnly)
         {
             try
@@ -194,6 +158,13 @@ namespace CarWashManagementSystem
             finally { dbcon.close(); }
         }
 
+        private static void AddRowNumbers(DataTable table)
+        {
+            DataColumn number = table.Columns.Add("No", typeof(int));
+            number.SetOrdinal(0);
+            for (int i = 0; i < table.Rows.Count; i++) table.Rows[i][number] = i + 1;
+        }
+
         private static void AddDateRange(SqlCommand command, DateTime from, DateTime to)
         {
             command.Parameters.Add("@from", SqlDbType.Date).Value = from.Date;
@@ -206,7 +177,5 @@ namespace CarWashManagementSystem
             MessageBox.Show("The start date must be on or before the end date.", title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
-        #endregion GrossProfit
     }
 }
-

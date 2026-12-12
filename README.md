@@ -2,6 +2,35 @@
 
 A Windows Forms car wash management application for **.NET Framework 4.8**. It uses `Microsoft.Data.SqlClient` and SQL Server Express LocalDB. No developer MDF/LDF file is needed: on first launch, the app creates a per-user LocalDB database, prepares the schema, and inserts demo records.
 
+## Problem definition and requirements
+
+- **Project name:** Car Wash Management System.
+- **Description:** A desktop application for managing daily car wash operations, customer orders, services, payments, staff, expenses, and business reports.
+- **Problem addressed:** Car wash operations can spread customer, vehicle, service, payment, and staff records across paper or separate tools. This application keeps those records in one database and connects the cashier and worker workflows.
+- **Objectives:** Register customers and vehicles; create and track wash orders; manage service and vehicle catalogs; record payments and expenses; manage staff access by role; and review sales and profit summaries.
+- **Target users and actors:** Manager (staff and system settings), Supervisor (customers, services, reports, cashier, and dashboard), Cashier (orders and payments), and Worker (active wash queue and status updates). Customers can register a vehicle through the login screen.
+- **Main functional requirements:** Staff sign-in and role-based screens; customer and vehicle registration and search; service and vehicle type management; order creation and payment; worker wash-status updates; expense and staff management; receipt generation; date-filtered sales, expense, top-selling service, and gross-profit reports; and TCP notifications for order status changes.
+
+## Main modules and features
+
+- Login, registration, and role-based navigation.
+- Customer and vehicle records, check-in, service selection, and order creation.
+- Cashier order lookup, payment, and receipt reporting.
+- Worker queue, wash-status updates, and background CSV export with progress and cancellation.
+- Staff, service, vehicle type, expense, and company settings.
+- Reports for top-selling services, revenue, expenses, and gross profit, with date filters, bound DataGridView tables, totals, and GDI+ bar charts for service sales, daily revenue, and expenses.
+- Network Center TCP server and client for messages and order-status notifications.
+
+## Technologies used
+
+- C# and Windows Forms on .NET Framework 4.8.
+- ADO.NET through `Microsoft.Data.SqlClient`, with SQL Server Express LocalDB.
+- SQL Server scripts for schema creation, constraints, catalog setup, and demo data.
+- GDI+ (`System.Drawing`) for owner-drawn controls and report charts; `DataGridView` controls bind report `DataTable` results.
+- TCP sockets (`TcpListener`, `TcpClient`) for station-to-station messaging.
+- `Task`, `async`/`await`, and cancellation tokens for background work and network I/O.
+- ReportViewer for printable receipts.
+
 ## Requirements
 
 - Windows 10 or 11.
@@ -54,6 +83,10 @@ The **Network Center** entry in the left navigation contains both the TCP server
 When a worker advances a paid order's wash status, the running server broadcasts a UTF-8, newline-framed `ORDER|order|status|car` notification to connected clients. The Network Center also supports client messages which the server logs and broadcasts to all connected clients; it shows connection counts, connection activity, communication, and errors. Multiple clients are handled independently, and stopping the server closes its active client connections. Closing the Network Center window leaves a started server running while you use other parts of the app; exiting the application stops the server and releases active connections. The server can be restarted and clients can reconnect from the Network Center. The server and client are parts of the main application, not separate projects.
 
 The Work Queue's **Export queue** action writes the currently loaded active orders to CSV on a background task, reports row-based progress, and supports cooperative cancellation. Customer phone and email columns are excluded from the export.
+
+## Multithreading and asynchronous work
+
+The Work Queue copies the currently displayed orders to a CSV file on a background task so the interface stays responsive. It reports progress and can cancel an export. TCP accept, connect, send, and receive operations use asynchronous methods; worker status updates and optional customer notifications also run outside the UI thread and marshal status updates back to the form. Network activity is independent of the UI thread, and the interface reports connection and send failures.
 
 ## Troubleshooting
 

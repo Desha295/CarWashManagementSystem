@@ -165,6 +165,7 @@
     <Compile Include="Report.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="ReportChartControl.cs" />
     <Compile Include="Report.Designer.cs">
       <DependentUpon>Report.cs</DependentUpon>
     </Compile>
